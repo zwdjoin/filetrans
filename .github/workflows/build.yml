@@ -26,6 +26,9 @@ jobs:
           cache-dependency-path: quickpigeon/go.mod
       - name: go vet / build
         working-directory: quickpigeon
+        env:
+          # 内核回归只测纯逻辑：关闭 cgo 走 gui_stub，不需要 X11 开发库
+          CGO_ENABLED: '0'
         run: |
           go vet ./...
           go build -o /tmp/qp-core-test .
