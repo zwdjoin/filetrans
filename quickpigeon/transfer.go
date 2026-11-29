@@ -49,10 +49,70 @@ type Offer struct {
 	Created  int64       `json:"created"`
 
 	targets map[string]targetInfo // 相对路径 -> 落盘位置与续传位置
+	dir     string                // 本批的落盘根目录；空表示用全局默认
 
 	mu     sync.Mutex
 	status string // pending | accepted | rejected | expired | cancelled
 	hook   chan string
+}
+
+// lookTarget 取某个相对路径的落点。targets 可能在用户选目录后被整体替换，
+// 因此统一走锁读。
+func (o *Offer) lookTarget(rel string) (targetInfo, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	ti, ok := o.targets[rel]
+	return ti, ok
+}
+
+// retarget 把整批文件重新落到 base 目录下，并重算每个文件的续传起点。
+// 必须在 decide("accepted") 之前调用，上传阶段只读不写。
+func (o *Offer) retarget(base string) {
+	targets := make(map[string]targetInfo, len(o.Files))
+	for i := range o.Files {
+		rel := o.Files[i].Path
+		if rel == "" {
+			rel = o.Files[i].Name
+		}
+		dst, off := resolveTargetIn(base, rel, o.Files[i].Size)
+		o.Files[i].Offset = off
+		targets[rel] = targetInfo{Dst: dst, Offset: off, Expected: o.Files[i].Size}
+	}
+	o.mu.Lock()
+	o.targets = targets
+	o.dir = base
+	o.mu.Unlock()
+}
+
+// cleanSaveDir 校验并规范化用户指定的保存目录，必要时创建。
+func cleanSaveDir(dir string) (string, error) {
+	dir = strings.TrimSpace(dir)
+	if dir == "" {
+		return "", fmt.Errorf("目录为空")
+	}
+	if dir == "~" || strings.HasPrefix(dir, "~/") {
+		if home, err := os.UserHomeDir(); err == nil {
+			dir = filepath.Join(home, strings.TrimPrefix(strings.TrimPrefix(dir, "~"), "/"))
+		}
+	}
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return "", fmt.Errorf("目录无效: %v", err)
+	}
+	if err := os.MkdirAll(abs, 0o755); err != nil {
+		return "", fmt.Errorf("无法创建目录: %v", err)
+	}
+	st, err := os.Stat(abs)
+	if err != nil || !st.IsDir() {
+		return "", fmt.Errorf("不是一个目录: %s", abs)
+	}
+	// 试写一个临时文件确认可写
+	probe := filepath.Join(abs, ".qp-write-test")
+	if err := os.WriteFile(probe, []byte("ok"), 0o644); err != nil {
+		return "", fmt.Errorf("目录不可写: %v", err)
+	}
+	_ = os.Remove(probe)
+	return abs, nil
 }
 
 func (o *Offer) getStatus() string {
@@ -203,6 +263,7 @@ func (a *App) handleDecision(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		OfferID string `json:"offer_id"`
 		Action  string `json:"action"`
+		Dir     string `json:"dir"` // 可选：本批保存到这，空则用全局默认目录
 	}
 	if err := readJSON(r, &req); err != nil {
 		writeErr(w, 400, "bad request")
@@ -216,6 +277,14 @@ func (a *App) handleDecision(w http.ResponseWriter, r *http.Request) {
 	st := "rejected"
 	if req.Action == "accept" {
 		st = "accepted"
+		if strings.TrimSpace(req.Dir) != "" {
+			dir, err := cleanSaveDir(req.Dir)
+			if err != nil {
+				writeErr(w, 400, err.Error())
+				return
+			}
+			o.retarget(dir) // 必须在 decide 之前，上传阶段只读
+		}
 	}
 	if !o.decide(st) {
 		writeErr(w, 409, "该请求已处理")
@@ -360,7 +429,12 @@ func sanitizeRelPath(p string) string {
 // resolveTarget 决定一个相对路径最终落在哪里，以及可以从哪个字节继续。
 // size < 0 表示未知大小，此时不做续传判断。
 func (a *App) resolveTarget(rel string, size int64) (string, int64) {
-	dst := filepath.Join(a.saveDir, filepath.FromSlash(rel))
+	return resolveTargetIn(a.saveDir, rel, size)
+}
+
+// resolveTargetIn 与 resolveTarget 相同，但落盘根目录由调用方给定。
+func resolveTargetIn(base, rel string, size int64) (string, int64) {
+	dst := filepath.Join(base, filepath.FromSlash(rel))
 	tmp := dst + partialSuffix
 	if size >= 0 {
 		if st, err := os.Stat(tmp); err == nil && st.Size() < size {
@@ -372,7 +446,7 @@ func (a *App) resolveTarget(rel string, size int64) (string, int64) {
 				_ = os.Remove(tmp)
 				return dst, size // 已经完整收过
 			}
-			dst = uniquePathRel(a.saveDir, rel)
+			dst = uniquePathRel(base, rel)
 		}
 	}
 	_ = os.MkdirAll(filepath.Dir(dst), 0o755)

@@ -31,7 +31,7 @@ func (a *App) saveStream(off *Offer, rel string, body io.Reader, fromName, host,
 		return nil, fmt.Errorf("文件名无效")
 	}
 
-	ti, known := off.targets[rel]
+	ti, known := off.lookTarget(rel)
 	if !known {
 		// 兼容未协商的老客户端：按名字现算一个落点
 		dst, o0 := a.resolveTarget(rel, -1)

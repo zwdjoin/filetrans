@@ -93,3 +93,15 @@
 
 系统要求：Windows 10 / 11 64 位（x64）。ARM 版 Windows 11 可通过系统内置的
 x64 兼容层直接运行本程序。
+
+附：命令行用法
+--------------
+包里还有一个 qp.exe，是同一套内核的命令行入口，适合批处理或远程操作：
+
+    qp.exe ls                              列出局域网内在线设备
+    qp.exe send 客厅电脑 D:\资料\报告.pdf   发送文件（也可给一个目录）
+    qp.exe files                           查看已接收的文件
+    qp.exe dir                             查看接收目录
+    qp.exe serve --dir D:\收件箱             常驻接收
+
+三个平台（Windows / macOS / Linux）的命令行用法一致。

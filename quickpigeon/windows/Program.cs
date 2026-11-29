@@ -55,6 +55,18 @@ namespace QuickPigeon
             return new Font("Segoe MDL2 Assets", size * 4f / 3f * S, FontStyle.Regular, GraphicsUnit.Pixel);
         }
 
+        /// 文字必须在真实像素空间绘制：先复位缩放变换，
+        /// 否则 GDI+ 会把已按 S 放大的字号再做一次位图放大，字形发虚、基线抖动
+        public static void Txt(Graphics g, string text, Font f, Brush b, RectangleF r, StringFormat sf)
+        {
+            GraphicsState st = g.Save();
+            g.ResetTransform();
+            // 必须落到整数像素：ClearType 在浮点位置会产生彩色重影
+            int x = (int)Math.Round(r.X * S), y = (int)Math.Round(r.Y * S);
+            int w = (int)Math.Round(r.Width * S), h = (int)Math.Round(r.Height * S);
+            g.DrawString(text, f, b, new RectangleF(x, y, w, h), sf);
+            g.Restore(st);
+        }
         public static GraphicsPath Rounded(RectangleF r, float radius)
         {
             var p = new GraphicsPath();
@@ -533,16 +545,16 @@ namespace QuickPigeon
             using (var f = T.F(10.5f, true))
             using (var b = new SolidBrush(Color.White))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(ini, f, b, av, sf);
+                T.Txt(g, ini, f, b, av, sf);
 
             using (var f = T.F(9.6f, false))
             using (var b = new SolidBrush(T.Text))
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(Data.name, f, b, new RectangleF(52, 8, W - 60, 18), sf);
+                T.Txt(g, Data.name, f, b, new RectangleF(52, 8, W - 60, 18), sf);
             using (var f = T.F(8.6f, false))
             using (var b = new SolidBrush(T.Muted2))
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(T.OsLabel(Data.os) + " · " + Data.ip, f, b, new RectangleF(52, 27, W - 60, 16), sf);
+                T.Txt(g, T.OsLabel(Data.os) + " · " + Data.ip, f, b, new RectangleF(52, 27, W - 60, 16), sf);
         }
     }
 
@@ -552,6 +564,8 @@ namespace QuickPigeon
         public string Abs;
         public string Rel;
         public long Size;
+        /// 拖入的是目录时记录顶层目录名，队列按它折叠成一行；单个文件为 null
+        public string Root;
 
         public SendItem(string abs, string rel, long size)
         {
@@ -562,12 +576,20 @@ namespace QuickPigeon
     class QueueItem : Control
     {
         public SendItem Item;
+        public List<SendItem> Group;          // 折叠的目录组；单文件时为 null
         public event EventHandler Removed;
         RectangleF btn;
+        string title, meta;
+        bool isFolder;
 
-        public QueueItem(SendItem item)
+        public QueueItem(SendItem item, string title, string meta, bool isFolder, List<SendItem> group)
         {
             Item = item;
+            this.title = title;
+            this.meta = meta;
+            this.isFolder = isFolder;
+            Group = group;
+            Text = title + " | " + meta;          // 便于自检读取
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
                 | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             Height = 40;
@@ -598,30 +620,26 @@ namespace QuickPigeon
 
             T.FillRound(g, new RectangleF(0, 0, W - 1, H - 1), 9, T.Panel);
             T.StrokeRound(g, new RectangleF(0, 0, W - 1, H - 1), 9, T.Line, 1f);
-
             using (var f = T.Icon(9.5f))
-            using (var b = new SolidBrush(T.Muted))
+            using (var b = new SolidBrush(isFolder ? T.Accent : T.Muted))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString("\uE7C3", f, b, new RectangleF(8, (H - 16) / 2f, 16, 16), sf);
-
-            long sz = Item.Size;
-            string nm = Item.Rel;
+                T.Txt(g, isFolder ? "\uE8B7" : "\uE7C3", f, b, new RectangleF(8, (H - 16) / 2f, 16, 16), sf);
 
             btn = new RectangleF(W - 26, (H - 18) / 2f, 18, 18);
             using (var f = T.Icon(7f))
             using (var b = new SolidBrush(T.Muted2))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString("\uE711", f, b, btn, sf);
+                T.Txt(g, "\uE711", f, b, btn, sf);
 
             using (var f = T.F(9.2f, false))
             using (var b = new SolidBrush(T.Text))
-            using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(nm, f, b, new RectangleF(30, (H - 18) / 2f, W - 30 - 110, 18), sf);
+            using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                T.Txt(g, title, f, b, new RectangleF(30, (H - 18) / 2f, W - 30 - 120, 18), sf);
 
             using (var f = T.F(8.6f, false))
             using (var b = new SolidBrush(T.Muted2))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Far })
-                g.DrawString(T.HumanSize(sz), f, b, new RectangleF(W - 142, (H - 16) / 2f, 108, 16), sf);
+            using (var sf = new StringFormat { Alignment = StringAlignment.Far, FormatFlags = StringFormatFlags.NoWrap })
+                T.Txt(g, meta, f, b, new RectangleF(W - 152, (H - 16) / 2f, 118, 16), sf);
         }
     }
 
@@ -662,18 +680,18 @@ namespace QuickPigeon
             using (var f = T.Icon(9.5f))
             using (var b = new SolidBrush(T.Muted))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString("\uE7C3", f, b, new RectangleF(8, (H - 16) / 2f, 16, 16), sf);
+                T.Txt(g, "\uE7C3", f, b, new RectangleF(8, (H - 16) / 2f, 16, 16), sf);
 
             using (var f = T.F(9.2f, false))
             using (var b = new SolidBrush(T.Text))
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(Rec.name, f, b, new RectangleF(30, 6, W - 38, 18), sf);
+                T.Txt(g, Rec.name, f, b, new RectangleF(30, 6, W - 38, 18), sf);
 
             string meta = T.HumanSize(Rec.size) + " · 来自 " + Rec.from + " · " + T.TimeAgo(Rec.time);
             using (var f = T.F(8.6f, false))
             using (var b = new SolidBrush(T.Muted2))
             using (var sf = new StringFormat { Trimming = StringTrimming.EllipsisCharacter })
-                g.DrawString(meta, f, b, new RectangleF(30, 24, W - 38, 16), sf);
+                T.Txt(g, meta, f, b, new RectangleF(30, 24, W - 38, 16), sf);
         }
     }
 
@@ -744,17 +762,17 @@ namespace QuickPigeon
             using (var f = T.Icon(19f))
             using (var b = new SolidBrush(T.Accent))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString("\uE898", f, b, new RectangleF(0, cy - 54, W, 34), sf);
+                T.Txt(g, "\uE898", f, b, new RectangleF(0, cy - 54, W, 34), sf);
 
             using (var f = T.F(10.6f, true))
             using (var b = new SolidBrush(T.Text))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString("拖拽文件到这里", f, b, new RectangleF(0, cy - 14, W, 20), sf);
+                T.Txt(g, "拖拽文件到这里", f, b, new RectangleF(0, cy - 14, W, 20), sf);
 
             using (var f = T.F(8.9f, false))
             using (var b = new SolidBrush(T.Muted))
             using (var sf = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString(Subtitle, f, b, new RectangleF(0, cy + 8, W, 18), sf);
+                T.Txt(g, Subtitle, f, b, new RectangleF(0, cy + 8, W, 18), sf);
         }
     }
 
@@ -786,19 +804,34 @@ namespace QuickPigeon
         }
     }
 
-    class FlatBtn : Button
+    /// 纯自绘按钮：继承 Control 而不是 Button，避免原生 Button 在 DPI 下叠加默认绘制（会出现白块与文字重影）
+    class FlatBtn : Control
     {
+        bool hover, pressed;
+
         public FlatBtn()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer
-                | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            FlatStyle = FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
+                | ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.SupportsTransparentBackColor | ControlStyles.Selectable, true);
             BackColor = T.Accent;
             ForeColor = Color.White;
             Font = T.F(9.2f, false);
             Cursor = Cursors.Hand;
             TabStop = false;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; pressed = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnMouseDown(MouseEventArgs e) { if (e.Button == MouseButtons.Left) { pressed = true; Invalidate(); } base.OnMouseDown(e); }
+        protected override void OnMouseUp(MouseEventArgs e)
+        {
+            base.OnMouseUp(e);
+            if (e.Button == MouseButtons.Left && pressed)
+            {
+                pressed = false;
+                Invalidate();
+                if (ClientRectangle.Contains(e.Location)) OnClick(EventArgs.Empty);
+            }
         }
 
         protected override void OnPaint(PaintEventArgs pevent)
@@ -811,19 +844,137 @@ namespace QuickPigeon
             float W = Width / s, H = Height / s;
 
             Color bg = Enabled ? BackColor : Color.FromArgb(38, 46, 60);
-            if (Enabled && ClientRectangle.Contains(PointToClient(Cursor.Position)))
-                bg = ControlPaint.Light(bg, 0.18f);
+            if (Enabled && hover) bg = pressed ? ControlPaint.Dark(bg, 0.08f) : ControlPaint.Light(bg, 0.18f);
 
             if (bg.A > 0) T.FillRound(g, new RectangleF(0, 0, W - 1, H - 1), 8, bg);
 
             using (var b = new SolidBrush(Enabled ? ForeColor : T.Muted2))
-            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                g.DrawString(Text, Font, b, new RectangleF(0, 0, W, H), sf);
+            using (var sf = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
+                T.Txt(g, Text, Font, b, new RectangleF(0, 0, W, H), sf);
         }
     }
-
     // ==================== 主窗体 ====================
 
+    // 接收确认窗体：显示来源与文件清单，可先改保存位置再决定收不收
+    class OfferForm : Form
+    {
+        public bool Accepted;
+        public string Dir;
+        readonly Label lblDir;
+
+        public OfferForm(Offer o, string defaultDir)
+        {
+            Dir = defaultDir ?? "";
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            StartPosition = FormStartPosition.CenterParent;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            BackColor = T.Panel;
+            ForeColor = T.Text;
+            Font = T.F(9.2f, false);
+            ClientSize = new Size(T.P(460), T.P(396));
+            Text = o.from_name + " 想发送文件";
+
+            long total = 0;
+            foreach (var f in o.files) total += f.size;
+
+            var info = new Label
+            {
+                Text = T.OsLabel(o.from_os) + " · " + o.from_ip + "\r\n" + o.files.Count + " 个文件，共 " + T.HumanSize(total),
+                ForeColor = T.Muted,
+                BackColor = Color.Transparent,
+                Bounds = new Rectangle(T.P(24), T.P(18), T.P(412), T.P(44))
+            };
+            Controls.Add(info);
+
+            var sb = new StringBuilder();
+            int n = 0;
+            foreach (var f in o.files)
+            {
+                if (n++ >= 8) { sb.AppendLine("…等 " + o.files.Count + " 个文件"); break; }
+                sb.AppendLine(f.name + "    ·    " + T.HumanSize(f.size));
+            }
+            var list = new Label
+            {
+                Text = sb.ToString(),
+                ForeColor = T.Text,
+                BackColor = Color.Transparent,
+                Bounds = new Rectangle(T.P(26), T.P(72), T.P(410), T.P(186))
+            };
+            Controls.Add(list);
+
+            var box = new Panel
+            {
+                BackColor = T.Panel2,
+                Bounds = new Rectangle(T.P(20), T.P(268), T.P(420), T.P(58))
+            };
+            Controls.Add(box);
+            var cap = new Label
+            {
+                Text = "保存到",
+                ForeColor = T.Muted2,
+                BackColor = Color.Transparent,
+                Font = T.F(7.4f, false),
+                Bounds = new Rectangle(T.P(12), T.P(6), T.P(60), T.P(16))
+            };
+            box.Controls.Add(cap);
+            lblDir = new Label
+            {
+                Text = Dir,
+                ForeColor = T.Text,
+                BackColor = Color.Transparent,
+                AutoEllipsis = true,
+                Bounds = new Rectangle(T.P(12), T.P(26), T.P(300), T.P(20))
+            };
+            box.Controls.Add(lblDir);
+            var pick = new FlatBtn
+            {
+                Text = "更改…",
+                BackColor = T.Panel,
+                ForeColor = T.Accent,
+                Bounds = new Rectangle(T.P(328), T.P(16), T.P(80), T.P(26))
+            };
+            pick.Click += delegate { PickDir(); };
+            box.Controls.Add(pick);
+
+            var reject = new FlatBtn
+            {
+                Text = "拒绝",
+                BackColor = T.Panel2,
+                ForeColor = T.Muted,
+                Bounds = new Rectangle(T.P(240), T.P(342), T.P(84), T.P(36))
+            };
+            reject.Click += delegate { Accepted = false; DialogResult = DialogResult.Cancel; Close(); };
+            Controls.Add(reject);
+
+            var accept = new FlatBtn
+            {
+                Text = "接收",
+                BackColor = T.Accent,
+                ForeColor = Color.White,
+                Bounds = new Rectangle(T.P(336), T.P(342), T.P(84), T.P(36))
+            };
+            accept.Click += delegate { Accepted = true; DialogResult = DialogResult.OK; Close(); };
+            Controls.Add(accept);
+        }
+
+        void PickDir()
+        {
+            using (var dlg = new FolderBrowserDialog())
+            {
+                dlg.Description = "选择接收的文件保存到哪个文件夹";
+                dlg.ShowNewFolderButton = true;
+                if (!string.IsNullOrEmpty(Dir) && Directory.Exists(Dir)) dlg.SelectedPath = Dir;
+                if (dlg.ShowDialog(this) == DialogResult.OK && !string.IsNullOrEmpty(dlg.SelectedPath))
+                {
+                    Dir = dlg.SelectedPath;
+                    lblDir.Text = Dir;
+                }
+            }
+        }
+    }
     class MainForm : Form
     {
         readonly Core core = new Core();
@@ -1093,7 +1244,27 @@ namespace QuickPigeon
             openBtn.SetBounds(recv.Width - T.P(114), T.P(12), T.P(100), T.P(28));
             fileList.SetBounds(T.P(6), T.P(44), recv.Width - T.P(12), recv.Height - T.P(52));
             labEmpty.SetBounds(T.P(6), T.P(64), recv.Width - T.P(12), T.P(30));
-        }
+
+            if (Environment.GetEnvironmentVariable("QP_LAYOUT_DUMP") == "1")
+            {
+                var sb = new System.Text.StringBuilder();
+                sb.AppendLine("DPI S=" + T.S + " ClientSize=" + ClientSize.Width + "x" + ClientSize.Height);
+                sb.AppendLine("side=" + side.Bounds + " recv=" + recv.Bounds + " recv.Width=" + recv.Width);
+                sb.AppendLine("btnSend=" + btnSend.Bounds + " openBtn=" + openBtn.Bounds + " chkAuto=" + chkAuto.Bounds);
+                sb.AppendLine("addBtn=" + addBtn.Bounds + " queueList=" + queueList.Bounds);
+                Action<Control,int> walk = null;
+                walk = delegate(Control c, int d) {
+                    string pad2 = new string(' ', d * 2);
+                    string tx = "";
+                    var lb = c as Label; if (lb != null) tx = " \"" + lb.Text + "\"";
+                    var ck = c as CheckBox; if (ck != null) tx = " \"" + ck.Text + "\"";
+                    var bt = c as Button; if (bt != null) tx = " [" + bt.Text + "]";
+                    sb.AppendLine(pad2 + c.GetType().Name + " " + c.Bounds + " vis=" + c.Visible + " bg=" + c.BackColor.ToArgb().ToString("X8") + tx);
+                    foreach (Control cc in c.Controls) walk(cc, d + 1);
+                };
+                walk(recv, 0);
+                System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "qp-layout-win.txt"), sb.ToString());
+            }        }
 
         void LayoutHeader(Panel header)
         {
@@ -1428,30 +1599,31 @@ namespace QuickPigeon
 
         void ShowOffer(Offer o)
         {
-            long total = 0;
-            foreach (var f in o.files) total += f.size;
-
-            var sb = new StringBuilder();
-            sb.AppendLine(T.OsLabel(o.from_os) + " · " + o.from_ip);
-            sb.AppendLine(o.files.Count + " 个文件，共 " + T.HumanSize(total));
-            sb.AppendLine();
-            int n = 0;
-            foreach (var f in o.files)
+            // 默认保存位置取内核当前配置，用户可在确认前改成别的目录
+            string defDir = "";
+            try
             {
-                if (n++ >= 6) { sb.AppendLine("  …等 " + o.files.Count + " 个文件"); break; }
-                sb.AppendLine("  " + f.name + "  ·  " + T.HumanSize(f.size));
+                var cfg = core.Get("/api/config");
+                if (cfg != null && cfg.ContainsKey("dir")) defDir = Str(cfg, "dir");
             }
+            catch { }
 
             string oid = o.offer_id;
-            var r = MessageBox.Show(this, sb.ToString(), o.from_name + " 想发送文件",
-                MessageBoxButtons.OKCancel, MessageBoxIcon.Information);
-            bool accept = r == DialogResult.OK;
+            bool accept;
+            string dir;
+            using (var f = new OfferForm(o, defDir))
+            {
+                f.ShowDialog(this);
+                accept = f.Accepted;
+                dir = f.Dir;
+            }
 
             Task.Run(delegate
             {
                 var d = new Dictionary<string, object>();
                 d["offer_id"] = oid;
                 d["action"] = accept ? "accept" : "reject";
+                if (accept && !string.IsNullOrEmpty(dir)) d["dir"] = dir;
                 core.Post("/api/decision", d, 10);
                 Thread.Sleep(800);
                 lastOfferID = null;
@@ -1486,7 +1658,7 @@ namespace QuickPigeon
                             string rel = (dirName + "/" + sub).Replace('\\', '/');
                             long sz = 0;
                             try { sz = new FileInfo(f).Length; } catch { }
-                            queue.Add(new SendItem(f, rel, sz));
+                            queue.Add(new SendItem(f, rel, sz) { Root = dirName });
                         }
                     }
                     catch { }
@@ -1517,15 +1689,29 @@ namespace QuickPigeon
                 drop.Subtitle = "已选 " + queue.Count + " 个文件，共 " + T.HumanSize(total);
                 drop.Invalidate();
 
-                for (int i = 0; i < queue.Count; i++)
+                // 按顶层目录折叠：拖进来的一个文件夹在队列里只占一行
+                var order = new List<string>();
+                var groups = new Dictionary<string, List<SendItem>>();
+                foreach (var q in queue)
                 {
-                    var it = new QueueItem(queue[i]);
+                    string key = q.Root != null ? "D:" + q.Root : "F:" + q.Abs;
+                    if (!groups.ContainsKey(key)) { groups[key] = new List<SendItem>(); order.Add(key); }
+                    groups[key].Add(q);
+                }
+                foreach (var key in order)
+                {
+                    var items = groups[key];
+                    long gsz = 0; foreach (var x in items) gsz += x.Size;
+                    bool folder = items[0].Root != null;
+                    string t1 = folder ? items[0].Root : items[0].Rel;
+                    string m1 = folder ? (items.Count + " 个文件 · " + T.HumanSize(gsz)) : T.HumanSize(gsz);
+                    var it = new QueueItem(items[0], t1, m1, folder, folder ? items : null);
                     it.Width = Math.Max(120, queueList.ClientSize.Width - 26);
                     it.Margin = new Padding(2);
-                    int idx = i;
+                    var grp = items;
                     it.Removed += delegate
                     {
-                        if (idx < queue.Count) queue.RemoveAt(idx);
+                        foreach (var x in grp) queue.Remove(x);
                         RenderQueue();
                         UpdateSendState();
                     };
@@ -1680,6 +1866,18 @@ namespace QuickPigeon
                     Enqueue(new string[] { path });
                     log.AppendLine("队列条目 " + queue.Count + " 条:");
                     foreach (var it in queue) log.AppendLine("  " + it.Rel + " | " + it.Size);
+
+                    if (mode == "4")
+                    {
+                        Application.DoEvents();
+                        log.AppendLine("队列控件 " + queueList.Controls.Count + " 行:");
+                        foreach (Control c in queueList.Controls) log.AppendLine("  [" + c.Text + "] " + c.Bounds);
+                        System.IO.File.WriteAllText(outFile, log.ToString());
+                        var hold = new System.Windows.Forms.Timer { Interval = 18000 };
+                        hold.Tick += delegate { hold.Stop(); hold.Dispose(); Close(); };
+                        hold.Start();
+                        return;
+                    }
 
                     if (mode != "2")
                     {

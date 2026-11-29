@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-1.2.1}"
+VERSION="${VERSION:-1.3.0}"
 ROOT="$(pwd)"
 DIST="$ROOT/../dist"
 # 本地（macOS 自带 go 版本较旧时用自定义 SDK）与 CI 通用
@@ -60,6 +60,9 @@ PLIST
   local stage="/tmp/qp-build/stage-$goarch"
   rm -rf "$stage" && mkdir -p "$stage"
   cp -R "$app" "$stage/快鸽.app"
+  # 命令行版：同一份内核换个名字，终端里可直接 qp ls / qp send
+  cp "/tmp/qp-build/qp-core-$goarch" "$stage/qp"
+  chmod +x "$stage/qp"
   cp macos/README-macos.txt "$stage/使用说明.txt" 2>/dev/null || true
   ( cd "$stage" && zip -qry "$DIST/quickpigeon-$VERSION-macos-$label.zip" . )
   echo "  ✓ $DIST/quickpigeon-$VERSION-macos-$label.zip"

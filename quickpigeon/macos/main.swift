@@ -161,6 +161,9 @@ final class MainController: NSObject, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "5" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) { self.selfCheckRealClick() }
         }
+        if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "4" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.selfCheckQueue() }
+        }
 
         let name = Host.current().localizedName ?? "我的 Mac"
         if core.boot(displayName: name) {
@@ -321,6 +324,26 @@ final class MainController: NSObject, NSWindowDelegate {
                 }
             }
         }
+    }
+
+    /// 自检：入队一个目录，检查是否折叠成单行，并停留一段时间便于截图
+    func selfCheckQueue() {
+        var lines: [String] = []
+        if let p = ProcessInfo.processInfo.environment["QP_CHECK_SRC"], !p.isEmpty {
+            enqueue([URL(fileURLWithPath: p)])
+        }
+        lines.append("队列 \(queue.count) 项")
+        func texts(_ v: NSView, _ pad: String) {
+            if let tf = v as? NSTextField, !tf.stringValue.isEmpty { lines.append(pad + "\"" + tf.stringValue + "\"") }
+            for s in v.subviews { texts(s, pad + "  ") }
+        }
+        for row in queueStack.arrangedSubviews {
+            lines.append("行 \(type(of: row))")
+            texts(row, "  ")
+        }
+        let out = ProcessInfo.processInfo.environment["QP_CHECK_OUT"] ?? "/tmp/qp-queue.txt"
+        try? lines.joined(separator: "\n").write(toFile: out, atomically: true, encoding: .utf8)
+        NSLog("队列自检写入 \(out)")
     }
 
     func dumpLayout() {        guard let root = window.contentView else { return }
@@ -637,6 +660,7 @@ final class MainController: NSObject, NSWindowDelegate {
     }
 
     var lastOfferID: String?
+    var saveDir: String = ""     // 内核当前默认保存目录，接收弹窗里展示/可改
 
     func refreshPeers() {
         guard let r = core.get("/api/peers", as: PeersResp.self) else { return }
@@ -666,6 +690,7 @@ final class MainController: NSObject, NSWindowDelegate {
         guard let d = core.get("/api/config", as: [String: AnyDecodable].self) else { return }
         DispatchQueue.main.async {
             self.autoSwitch.state = (d["auto_accept"]?.boolValue ?? false) ? .on : .off
+            if let dir = d["dir"]?.stringValue { self.saveDir = dir }
         }
     }
 
@@ -673,24 +698,58 @@ final class MainController: NSObject, NSWindowDelegate {
         guard let r = core.get("/api/offers", as: OffersResp.self), let o = r.offers.first else { return }
         if o.offer_id == lastOfferID { return }
         lastOfferID = o.offer_id
+        presentOffer(o, dir: nil)
+    }
 
+    /// 展示接收确认。dir 为空表示用内核默认目录；用户选过目录则带上来直接确认。
+    func presentOffer(_ o: Offer, dir: String?) {
         DispatchQueue.main.async {
             let alert = NSAlert()
             alert.messageText = "\(o.from_name) 想发送文件"
             let total = o.files.reduce(Int64(0)) { $0 + $1.size }
             let names = o.files.prefix(6).map { "  \($0.name)  ·  \(humanSize($0.size))" }.joined(separator: "\n")
             let more = o.files.count > 6 ? "\n  …等 \(o.files.count) 个文件" : ""
-            alert.informativeText = "\(osLabel(o.from_os)) · \(o.from_ip)\n\(o.files.count) 个文件，共 \(humanSize(total))\n\n\(names)\(more)"
+            let where_ = dir ?? (self.saveDir.isEmpty ? "默认下载目录" : self.saveDir)
+            alert.informativeText = "\(osLabel(o.from_os)) · \(o.from_ip)\n\(o.files.count) 个文件，共 \(humanSize(total))\n\n\(names)\(more)\n\n保存到：\(where_)"
             alert.addButton(withTitle: "接收")
             alert.addButton(withTitle: "拒绝")
+            alert.addButton(withTitle: "更改位置…")
             alert.alertStyle = .informational
 
-            let resp = alert.runModal()
-            let accept = resp == .alertFirstButtonReturn
-            DispatchQueue.global().async {
-                _ = self.core.postJSON("/api/decision", ["offer_id": o.offer_id, "action": accept ? "accept" : "reject"])
-                self.lastOfferID = nil
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
+                self.decide(o, accept: true, dir: dir)
+            case .alertThirdButtonReturn:
+                self.pickSaveDir { picked in
+                    self.presentOffer(o, dir: picked)
+                }
+            default:
+                self.decide(o, accept: false, dir: nil)
             }
+        }
+    }
+
+    /// 选一个保存目录；取消则回调 nil，回到原确认框
+    func pickSaveDir(_ done: @escaping (String?) -> Void) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "保存到这里"
+        panel.message = "选择接收文件的保存位置"
+        if !saveDir.isEmpty { panel.directoryURL = URL(fileURLWithPath: saveDir) }
+        panel.begin { r in
+            done(r == .OK ? panel.url?.path : nil)
+        }
+    }
+
+    func decide(_ o: Offer, accept: Bool, dir: String?) {
+        var body: [String: Any] = ["offer_id": o.offer_id, "action": accept ? "accept" : "reject"]
+        if let d = dir, !d.isEmpty { body["dir"] = d }
+        DispatchQueue.global().async {
+            _ = self.core.postJSON("/api/decision", body)
+            self.lastOfferID = nil
         }
     }
 
@@ -774,11 +833,27 @@ final class MainController: NSObject, NSWindowDelegate {
             return
         }
         dropZone.subtitle = "已选 \(queue.count) 个文件，共 \(humanSize(queue.reduce(Int64(0)) { $0 + $1.size }))"
-        for (i, u) in queue.enumerated() {
-            let row = QueueRow(index: i, item: u)
+
+        // 按来源分组：拖入的目录折叠成一行，只显示最外层目录名
+        var order: [String] = []
+        var groups: [String: [SendItem]] = [:]
+        for it in queue {
+            let key = it.root != nil ? "D:" + it.root! : "F:" + it.url.path
+            if groups[key] == nil { groups[key] = []; order.append(key) }
+            groups[key]!.append(it)
+        }
+
+        for key in order {
+            let items = groups[key]!
+            let folder = items[0].root != nil
+            let title = folder ? items[0].root! : items[0].rel
+            let gsize = items.reduce(Int64(0)) { $0 + $1.size }
+            let meta = folder ? "\(items.count) 个文件 · \(humanSize(gsize))" : humanSize(gsize)
+            let group = items
+            let row = QueueRow(title: title, meta: meta, isFolder: folder)
             row.onRemove = { [weak self] in
                 guard let self = self else { return }
-                if i < self.queue.count { self.queue.remove(at: i) }
+                self.queue.removeAll { q in group.contains { $0.url == q.url && $0.rel == q.rel } }
                 self.renderQueue()
                 self.updateSendState()
             }
@@ -830,7 +905,7 @@ final class MainController: NSObject, NSWindowDelegate {
                         } else {
                             rel = u.lastPathComponent + "/" + f.lastPathComponent
                         }
-                        queue.append(SendItem(url: f, rel: rel, size: Int64(v?.fileSize ?? 0)))
+                        queue.append(SendItem(url: f, rel: rel, size: Int64(v?.fileSize ?? 0), root: u.lastPathComponent))
                     }
                 }
             } else {
@@ -993,6 +1068,7 @@ struct SendItem {
     let url: URL    // 绝对路径
     let rel: String // 发送时使用的相对路径（保留目录结构）
     let size: Int64
+    var root: String? = nil  // 来自拖入的顶层目录名，队列里折叠成一行；单文件为 nil
 }
 
 // MARK: - 设备行
@@ -1079,7 +1155,7 @@ final class PeerRow: NSView {
 final class QueueRow: NSView {
     var onRemove: (() -> Void)?
 
-    init(index: Int, item: SendItem) {
+    init(title: String, meta: String, isFolder: Bool) {
         super.init(frame: .zero)
         wantsLayer = true
         layer?.cornerRadius = 9
@@ -1088,14 +1164,14 @@ final class QueueRow: NSView {
         layer?.borderColor = C.line.cgColor
 
         let icon = NSImageView()
-        icon.image = NSImage(systemSymbolName: "doc.fill", accessibilityDescription: nil)
-        icon.contentTintColor = C.muted
+        icon.image = NSImage(systemSymbolName: isFolder ? "folder.fill" : "doc.fill", accessibilityDescription: nil)
+        icon.contentTintColor = isFolder ? C.accent : C.muted
         icon.translatesAutoresizingMaskIntoConstraints = false
 
-        let name = label(item.rel, size: 12.5)
+        let name = label(title, size: 12.5)
         name.translatesAutoresizingMaskIntoConstraints = false
 
-        let size = label(humanSize(item.size), size: 11.5, color: C.muted2)
+        let size = label(meta, size: 11.5, color: C.muted2)
         size.translatesAutoresizingMaskIntoConstraints = false
 
         let x = NSButton(title: "✕", target: self, action: #selector(remove))
@@ -1255,6 +1331,7 @@ final class DropZone: NSView {
 struct AnyDecodable: Decodable {
     let value: Any?
     var boolValue: Bool? { value as? Bool }
+    var stringValue: String? { value as? String }
     init(from decoder: Decoder) throws {
         let c = try decoder.singleValueContainer()
         if let b = try? c.decode(Bool.self) { value = b }

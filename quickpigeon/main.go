@@ -27,7 +27,7 @@ import (
 	"time"
 )
 
-const Version = "1.2.1"
+const Version = "1.3.0"
 
 //go:embed web
 var webFS embed.FS
@@ -396,15 +396,28 @@ func (a *App) handleQuit(w http.ResponseWriter, r *http.Request) {
 func (a *App) handleConfig(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodPost {
 		var req struct {
-			AutoAccept *bool `json:"auto_accept"`
+			AutoAccept *bool   `json:"auto_accept"`
+			Dir        *string `json:"dir"`
 		}
 		if err := readJSON(r, &req); err != nil {
 			writeErr(w, 400, "bad request")
 			return
 		}
+		dir := ""
+		if req.Dir != nil && strings.TrimSpace(*req.Dir) != "" {
+			d, err := cleanSaveDir(*req.Dir)
+			if err != nil {
+				writeErr(w, 400, err.Error())
+				return
+			}
+			dir = d
+		}
 		a.mu.Lock()
 		if req.AutoAccept != nil {
 			a.autoAccept = *req.AutoAccept
+		}
+		if dir != "" {
+			a.saveDir = dir
 		}
 		a.mu.Unlock()
 	}
