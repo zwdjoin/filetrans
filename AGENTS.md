@@ -33,19 +33,34 @@
 | 协商、落点计算、路径净化、重名 | `quickpigeon/transfer.go`（`sanitizeRelPath` / `resolveTarget` / `uniquePathRel`） |
 | 上传落盘、分块、断点 | `quickpigeon/transfer_upload.go`（`saveStream`） |
 | HTTP 路由、单实例、启动参数 | `quickpigeon/main.go` |
-| 命令行子命令（ls/send/files） | `quickpigeon/cli.go` |
+| 命令行子命令（ls/send/files/dir/serve） | `quickpigeon/cli.go` |
 | macOS 界面 | `quickpigeon/macos/main.swift`；内核通信层 `quickpigeon/macos/core.swift` |
 | Windows 界面 | `quickpigeon/windows/Program.cs`（单文件 C#，含内核通信 `Core` 与自检） |
-| 打包脚本 | `quickpigeon/build-macos.sh`、`build-linux.sh` |
+| Linux 界面 | `quickpigeon/gui_linux.go`（cgo 内联 X11/Xft，`//go:build linux && cgo`）；入口与 flock 单实例锁 `gui_entry_linux.go`；无界面构建的兜底 `gui_stub.go` |
+| 打包脚本 | `quickpigeon/build-macos.sh`、`build-linux.sh`（后者按有无 Xft 开发库决定是否出界面包） |
 | 端到端测试 | `quickpigeon/tests/kernel-e2e.sh` |
+
+注意 `main()` 里的 `wantsGUI()`：显式 `-gui`，或「有 `DISPLAY`/`WAYLAND_DISPLAY` + 无任何参数 + `guiAvailable()`」才进界面，其余走命令行。新增入口或子命令时别把这条分流弄丢——曾经因为漏了它，打包出来的 `快鸽` 双击后只起内核、窗口永不出现。
 
 ## 改完必须验证
 
 ```bash
 cd quickpigeon
-go vet ./... && go build -o /tmp/qp-core-test .
+CGO_ENABLED=0 go vet ./... && go build -o /tmp/qp-core-test .   # 纯内核回归只测逻辑，走 gui_stub
 ./tests/kernel-e2e.sh /tmp/qp-core-test      # 必须全绿
 ```
+
+改了 Linux 界面的，必须在 Linux 上编（cgo 不能交叉编译，需 `libx11-dev libxft-dev libfontconfig1-dev libxrender-dev pkg-config`）：
+
+```bash
+cd quickpigeon
+CGO_ENABLED=1 go build -o /tmp/qpg/快鸽 .
+cp /tmp/qpg/快鸽 /tmp/qpg/qp-core     # 界面只从自己所在目录拉起内核，两个文件必须同目录
+cd /tmp/qpg && DISPLAY=:99 ./快鸽 &   # 无 X 时会提示无法连接显示，此时改用 ./qp
+DISPLAY=:99 import -window root /tmp/qpg/shot.png
+```
+
+**改完界面一定用发布包验证一次**，不要只验证手编的二进制：`gh release download <tag> -p "*linux-amd64-gui.tar.gz"` 解包后从解包目录直接跑。
 
 改了 macOS 界面的，还要跑程序内自检：
 
@@ -68,11 +83,13 @@ $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续�
 
 细节与前置清理步骤见 [开发与调试指南](docs/开发与调试指南.md)。
 
-## 最容易踩的三个坑
+## 最容易踩的五个坑
 
 1. **macOS 设备行点不中**：两个原因叠加。① 行内的 `NSTextField` 会截获鼠标事件，`PeerRow.hitTest` 必须返回 `self`；② `NSScrollView` 的 `documentView` 必须有高度约束（`height >= clipView.height` + `bottom == 内容底部`），否则它是 0 高度：行照样画出来（AppKit 不裁剪子视图），但点击落在边界外被丢弃。改完用 `QP_UI_CHECK=2`（真实 NSEvent 分发）和 `=5`（CGEvent 真实系统点击）验证，别只调 `onClick()`。
 2. **发目录丢层级**：macOS 的 `/tmp` 是 `/private/tmp` 的软链，算相对路径要同时匹配 `parent` 与 `resolvingSymlinksInPath()` 的结果。
 3. **断点续传变成"假完整"**：服务端 `saveStream` 必须做 `start+n == Expected` 校验，且 `chunked && !final` 时提前返回、不改名。
+4. **`CGO_ENABLED=0` 与界面**：`gui_linux.go` 只在 `linux && cgo` 下参与编译，其余情况走 `gui_stub.go`。任何判定"要不要进界面"的代码都必须先问 `guiAvailable()`，否则无界面构建在有 `DISPLAY` 的机器上一启动就报错退出——服务器上跑 `qp` 不该被挡住。
+5. **Windows 自绘文字发虚**：不要 `g.ScaleTransform` 连文字一起放大，字号已按 DPI 乘过。用 `T.Txt()`：`g.Save()` → `ResetTransform()` → 把 rect 乘 `S` 并 `Math.Round` 到整数像素 → `DrawString` → `Restore`。
 
 ## 提交约定
 
@@ -82,4 +99,4 @@ $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续�
 
 ## 当前状态
 
-v1.2.1：macOS、Windows、Linux 三端都已完成并实测，产物由 CI 自动构建。v1.2.1 修掉 macOS「设备行看得见但点不中」的真根因（滚动文档视图高度为 0），并把自检改成走真实事件分发。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
+v1.3.0：macOS、Windows、Linux 三端（Linux 首次提供原生窗口）与三端命令行均已实测，产物由 CI 自动构建。这一版加了「接收前先选保存目录」（内核 `/api/decision` 带 `dir`，落点与续传起点整体重算）、发送端按顶层目录折叠成一行、Linux 原生界面（cgo + 系统自带 X11/Xft），并修掉「界面入口没接上导致双击无窗口」和 Windows 弹窗叠加。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
