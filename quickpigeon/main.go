@@ -93,10 +93,38 @@ func defaultSaveDir() string {
 	return filepath.Join(home, "Downloads", "QuickPigeon")
 }
 
+// wantsGUI 判断是否进入图形界面：显式 -gui，或在有图形环境时直接双击/无参运行。
+// 有子命令（ls/send/files/dir/serve）时始终走命令行。
+func wantsGUI(args []string) bool {
+	if os.Getenv("QP_NO_GUI") != "" {
+		return false
+	}
+	for _, a := range args {
+		if a == "-gui" || a == "--gui" {
+			return true
+		}
+	}
+	if len(args) > 0 {
+		return false
+	}
+	if !guiAvailable() {
+		return false
+	}
+	return os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != ""
+}
+
 func main() {
 	// 命令行子命令（Linux 服务器等无界面场景）
 	if isCLICommand(os.Args[1:]) {
 		runCLI(os.Args[1], os.Args[2:])
+		return
+	}
+
+	if wantsGUI(os.Args[1:]) {
+		if err := startGUI(); err != nil {
+			fmt.Fprintf(os.Stderr, "图形界面启动失败: %v\n", err)
+			os.Exit(1)
+		}
 		return
 	}
 

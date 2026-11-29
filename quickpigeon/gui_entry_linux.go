@@ -9,6 +9,9 @@ import (
 	"syscall"
 )
 
+// guiAvailable 报告本二进制是否内置图形界面（Linux + cgo 构建总是有）
+func guiAvailable() bool { return true }
+
 // startGUI 启动 Linux 原生界面（内核由界面自己拉起）
 func startGUI() error {
 	// 单实例：多个窗口会各自拉起内核、抢占端口，互相干扰
