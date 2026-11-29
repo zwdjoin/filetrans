@@ -171,8 +171,16 @@ jobs:
           New-Item -ItemType Directory -Force $stage | Out-Null
           Copy-Item windows\快鸽.exe "$stage\快鸽.exe"
           Copy-Item windows\使用说明.txt "$stage\使用说明.txt"
-          Compress-Archive -Path "$stage\*" -DestinationPath "dist\quickpigeon-$ver-windows-x64.zip" -Force
-          Get-Item "dist\quickpigeon-$ver-windows-x64.zip" | Format-List Name,Length
+          # 必须显式用 UTF-8 存条目名，否则 Compress-Archive 会按本地代码页写，
+          # 在 macOS/Linux 上解压中文文件名会变成乱码。
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = Join-Path $PWD "dist\quickpigeon-$ver-windows-x64.zip"
+          if (Test-Path $zip) { Remove-Item $zip -Force }
+          [System.IO.Compression.ZipFile]::CreateFromDirectory(
+            (Resolve-Path $stage).Path, $zip,
+            [System.IO.Compression.CompressionLevel]::Optimal, $false,
+            [System.Text.Encoding]::UTF8)
+          Get-Item $zip | Format-List Name,Length
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.found == 'true'
         with:
