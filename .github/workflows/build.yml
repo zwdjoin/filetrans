@@ -74,7 +74,7 @@ jobs:
   macos:
     name: macOS 应用包
     needs: test
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -87,7 +87,7 @@ jobs:
           chmod +x build-macos.sh
           ./build-macos.sh
       - name: 校验产物
-        working-directory: quickpigeon/../dist
+        working-directory: dist
         run: |
           ls -lh *.zip
           for z in *.zip; do unzip -l "$z" | head -6; done
