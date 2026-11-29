@@ -37,6 +37,8 @@ func isCLICommand(args []string) bool {
 }
 
 func runCLI(cmd string, args []string) {
+	// 命令行同样读配置文件：qp send 走代理、用配置里的端口/名称
+	LoadConfig()
 	if cmd != "serve" {
 		// 命令式用法下不输出内核调试日志，保持结果干净
 		log.SetOutput(io.Discard)
@@ -407,7 +409,7 @@ func cliUpload(base, offerID string, f sendFile, start, doneBefore, total int64,
 	req.Header.Set("X-QP-Offset", strconv.FormatInt(start, 10))
 	req.ContentLength = -1
 
-	client := &http.Client{Timeout: 0}
+	client := newHTTPClient(0)
 	resp, err := client.Do(req)
 	if err != nil {
 		return err
@@ -475,7 +477,7 @@ func cliFiles() {
 }
 
 func httpPostJSON(url string, body []byte, timeout time.Duration) ([]byte, error) {
-	client := &http.Client{Timeout: timeout}
+	client := newHTTPClient(timeout)
 	resp, err := client.Post(url, "application/json", bytes.NewReader(body))
 	if err != nil {
 		return nil, err

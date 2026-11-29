@@ -5,13 +5,39 @@ import (
 	"log"
 	"net"
 	"runtime"
+	"strconv"
 	"sync"
 	"time"
 )
 
-const (
+// 组播地址可由配置文件覆盖（换网段、AP 隔离时用），启动后只读。
+var (
 	discoGroup = "239.255.77.77"
 	discoPort  = 8777
+)
+
+// setMulticast 设置组播地址，形如 "239.255.77.77:8777"。
+// 格式不对时保持默认，不阻断启动。
+func setMulticast(addr string) {
+	host, portStr, err := net.SplitHostPort(addr)
+	if err != nil {
+		log.Printf("组播地址格式无效（%s），保持默认 %s:%d", addr, discoGroup, discoPort)
+		return
+	}
+	ip := net.ParseIP(host)
+	if ip == nil || ip.To4() == nil {
+		log.Printf("组播地址不是 IPv4（%s），保持默认 %s:%d", host, discoGroup, discoPort)
+		return
+	}
+	p, err := strconv.Atoi(portStr)
+	if err != nil || p <= 0 || p > 65535 {
+		log.Printf("组播端口无效（%s），保持默认 %s:%d", portStr, discoGroup, discoPort)
+		return
+	}
+	discoGroup, discoPort = host, p
+}
+
+const (
 	discoMagic = "QP1"
 
 	peerTTL   = 22 * time.Second

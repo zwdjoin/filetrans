@@ -755,7 +755,7 @@ func hashColor(s string) uint {
 // ---------------- HTTP ----------------
 
 func httpGetJSON(u string) ([]byte, error) {
-	cl := &http.Client{Timeout: 5 * time.Second}
+	cl := newHTTPClient(5 * time.Second)
 	resp, err := cl.Get(u)
 	if err != nil {
 		return nil, err
@@ -804,7 +804,7 @@ func guiUpload(base string, f gItem, offerID string, start int64, onProg func(se
 	req.Header.Set("Content-Type", "application/octet-stream")
 	req.Header.Set("X-QP-Rel", url.QueryEscape(f.Rel))
 	req.Header.Set("X-QP-Offset", strconv.FormatInt(start, 10))
-	cl := &http.Client{Timeout: 0}
+	cl := newHTTPClient(0)
 	resp, err := cl.Do(req)
 	if err != nil {
 		return err

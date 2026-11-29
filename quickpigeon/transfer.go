@@ -216,9 +216,13 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 	if auto {
 		o.decide("accepted")
 	} else {
+		waitSec := a.askTimeout
+		if waitSec <= 0 {
+			waitSec = defaultAskTimeout
+		}
 		select {
 		case <-o.hook:
-		case <-time.After(120 * time.Second):
+		case <-time.After(time.Duration(waitSec) * time.Second):
 			o.decide("expired")
 		case <-r.Context().Done():
 			o.decide("cancelled")

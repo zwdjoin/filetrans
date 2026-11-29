@@ -40,6 +40,7 @@ type App struct {
 	port       int
 	saveDir    string
 	autoAccept bool
+	askTimeout int    // 接收确认等待秒数
 
 	peers *PeerStore
 	disc  *Discovery
@@ -136,7 +137,10 @@ func main() {
 	accept := flag.Bool("auto-accept", false, "收到文件时自动接收，不弹确认")
 	showVer := flag.Bool("version", false, "显示版本号")
 	instancePath := flag.String("instance", "", "单实例信息文件路径（默认使用系统配置目录）")
+	cfgFlag := flag.String("config", "", "配置文件路径（默认读书程序目录的 quickpigeon.json）")
 	flag.Parse()
+	explicit := map[string]bool{}
+	flag.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
 
 	if *showVer {
 		fmt.Printf("QuickPigeon %s (%s/%s)\n", Version, runtime.GOOS, runtime.GOARCH)
@@ -145,6 +149,30 @@ func main() {
 
 	log.SetFlags(log.Ltime)
 	initLog()
+	if *cfgFlag != "" {
+		configOverride = *cfgFlag
+	}
+	cfg := LoadConfig()
+	// 命令行参数优先于配置文件（脚本/服务场景行为不变）
+	if !explicit["name"] && cfg.Name != "" {
+		*name = cfg.Name
+	}
+	if !explicit["port"] {
+		*port = cfg.Port
+	}
+	if !explicit["dir"] && cfg.SaveDir != "" {
+		*dir = cfg.SaveDir
+	}
+	if !explicit["auto-accept"] {
+		*accept = cfg.AutoAccept
+	}
+	if cfg.MulticastAddr != "" {
+		setMulticast(cfg.MulticastAddr)
+	}
+	log.Printf("配置来源: %s（%s）", CfgSource(), CfgPath())
+	if cfg.Proxy.Mode != "none" {
+		log.Printf("出站代理: %s（局域网直连: %v）", describeProxy(cfg.Proxy), cfg.Proxy.BypassLAN == nil || *cfg.Proxy.BypassLAN)
+	}
 	if *instancePath != "" {
 		if abs, err := filepath.Abs(*instancePath); err == nil {
 			instanceOverride = abs
@@ -155,6 +183,8 @@ func main() {
 		selfID:     randID(8),
 		saveDir:    *dir,
 		autoAccept: *accept,
+		askTimeout: cfg.AskTimeout,
+
 		peers:      NewPeerStore(),
 		offers:     make(map[string]*Offer),
 		quit:       make(chan struct{}),
@@ -201,7 +231,15 @@ func main() {
 
 	// 设备发现
 	app.disc = NewDiscovery(app)
-	app.disc.Start()
+	if cfg.AutoDiscover != nil && *cfg.AutoDiscover {
+		app.disc.Start()
+	} else {
+		log.Printf("自动发现在配置里已关闭，只保留手动添加的设备")
+	}
+	// 手动添加过的设备在重启后仍然在线
+	for _, sp := range cfg.SavedPeers {
+		app.peers.UpsertManual(&Peer{ID: "manual:" + sp.IP, Name: sp.Name, IP: sp.IP, OS: sp.OS, Manual: true})
+	}
 
 	go func() {
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
@@ -400,6 +438,18 @@ type configResp struct {
 	Dir        string `json:"dir"`
 	Port       int    `json:"port"`
 	Version    string `json:"version"`
+
+	// 配置文件视图：界面上的配置页读这里、改这里
+	Config     Config `json:"config"`
+	ConfigPath string `json:"config_path"`
+	ConfigSrc  string `json:"config_source"` // file / default
+	Effective  struct {
+		Name       string `json:"name"`
+		Port       int    `json:"port"`
+		Dir        string `json:"dir"`
+		AutoAccept bool   `json:"auto_accept"`
+		AskTimeout int    `json:"ask_timeout"`
+	} `json:"effective"`
 }
 
 // handleQuit 由界面上的退出按钮调用，关闭整个程序
@@ -426,32 +476,121 @@ func (a *App) handleConfig(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			AutoAccept *bool   `json:"auto_accept"`
 			Dir        *string `json:"dir"`
+			// 配置页提交：只带要改的字段
+			Config *Config `json:"config"`
+			// 是否写回文件（配置页保存时传 true）
+			Save bool `json:"save"`
 		}
 		if err := readJSON(r, &req); err != nil {
 			writeErr(w, 400, "bad request")
 			return
 		}
-		dir := ""
+
+		// 1) 接收目录：立即生效并校验可写
 		if req.Dir != nil && strings.TrimSpace(*req.Dir) != "" {
 			d, err := cleanSaveDir(*req.Dir)
 			if err != nil {
 				writeErr(w, 400, err.Error())
 				return
 			}
-			dir = d
+			a.mu.Lock()
+			a.saveDir = d
+			a.mu.Unlock()
 		}
-		a.mu.Lock()
-		if req.AutoAccept != nil {
+
+		// 2) 配置页提交的完整配置
+		if req.Config != nil {
+			cfg := GetConfig()
+			mergeConfig(&cfg, req.Config)
+			cfg.normalize()
+			if cfg.SaveDir != "" {
+				d, err := cleanSaveDir(cfg.SaveDir)
+				if err != nil {
+					writeErr(w, 400, err.Error())
+					return
+				}
+				cfg.SaveDir = d
+			}
+			SetConfig(&cfg)
+			a.mu.Lock()
+			a.autoAccept = cfg.AutoAccept
+			if cfg.SaveDir != "" {
+				a.saveDir = cfg.SaveDir
+			}
+			a.askTimeout = cfg.AskTimeout
+			a.mu.Unlock()
+			if req.Save {
+				if err := SaveConfig(); err != nil {
+					writeErr(w, 500, err.Error())
+					return
+				}
+			}
+		} else if req.AutoAccept != nil {
+			// 3) 老接口：只切自动接收（界面上的复选框），顺带同步到配置对象
+			a.mu.Lock()
 			a.autoAccept = *req.AutoAccept
+			a.mu.Unlock()
+			cfg := GetConfig()
+			cfg.AutoAccept = *req.AutoAccept
+			SetConfig(&cfg)
 		}
-		if dir != "" {
-			a.saveDir = dir
-		}
-		a.mu.Unlock()
 	}
+	writeJSON(w, a.configView())
+}
+
+// mergeConfig 把请求里出现的字段合并进当前配置（未出现的保持原值）。
+func mergeConfig(dst *Config, src *Config) {
+	if src.Name != "" {
+		dst.Name = src.Name
+	}
+	if src.Port > 0 {
+		dst.Port = src.Port
+	}
+	if src.SaveDir != "" {
+		dst.SaveDir = src.SaveDir
+	}
+	// 布尔与枚举：配置页总是整份提交，直接覆盖
+	dst.AutoAccept = src.AutoAccept
+	if src.AskTimeout > 0 {
+		dst.AskTimeout = src.AskTimeout
+	}
+	if src.AutoDiscover != nil {
+		dst.AutoDiscover = src.AutoDiscover
+	}
+	if src.MulticastAddr != "" {
+		dst.MulticastAddr = src.MulticastAddr
+	}
+	if src.Proxy.Mode != "" {
+		dst.Proxy.Mode = src.Proxy.Mode
+		dst.Proxy.URL = src.Proxy.URL
+		if src.Proxy.BypassLAN != nil {
+			dst.Proxy.BypassLAN = src.Proxy.BypassLAN
+		}
+	}
+}
+
+// configView 组装给界面的配置快照。
+func (a *App) configView() configResp {
 	a.mu.RLock()
-	defer a.mu.RUnlock()
-	writeJSON(w, configResp{a.autoAccept, a.saveDir, a.port, Version})
+	eff := struct {
+		Name       string `json:"name"`
+		Port       int    `json:"port"`
+		Dir        string `json:"dir"`
+		AutoAccept bool   `json:"auto_accept"`
+		AskTimeout int    `json:"ask_timeout"`
+	}{a.name, a.port, a.saveDir, a.autoAccept, a.askTimeout}
+	a.mu.RUnlock()
+
+	return configResp{
+		AutoAccept: eff.AutoAccept,
+		Dir:        eff.Dir,
+		Port:       eff.Port,
+		Version:    Version,
+		Config:     GetConfig(),
+		ConfigPath: CfgPath(),
+		ConfigSrc:  CfgSource(),
+		Effective:  eff,
+	}
 }
 
 // handleAddPeer 手动按 IP:端口 添加设备（组播不可用时使用）。
@@ -493,6 +632,11 @@ func (a *App) handleAddPeer(w http.ResponseWriter, r *http.Request) {
 		OS:     str(info["os"]),
 		Manual: true,
 	})
+	// 记住这台设备，下次启动仍在列表里
+	AddSavedPeer(SavedPeer{Name: info["name"].(string), IP: info["ip"].(string), OS: str(info["os"])})
+	if err := SaveConfig(); err != nil {
+		log.Printf("保存设备列表失败: %v", err)
+	}
 	writeJSON(w, map[string]any{"ok": true, "peer": info})
 }
 
@@ -512,7 +656,7 @@ func fetchInfoQuick(addr string) (map[string]any, error) {
 }
 
 func fetchInfoWithTimeout(addr string, timeout time.Duration) (map[string]any, error) {
-	client := &http.Client{Timeout: timeout}
+	client := newHTTPClient(timeout)
 	resp, err := client.Get("http://" + addr + "/api/info")
 	if err != nil {
 		return nil, err
