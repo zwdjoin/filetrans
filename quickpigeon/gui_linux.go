@@ -378,6 +378,13 @@ type gState struct {
 	offerUID string
 	offerDir string // 本批选择的目录，空表示默认
 
+	// 设置面板：cgo 手绘界面没有文本输入控件，这里只做只读展示 + 打开配置文件
+	settings bool
+	cfg      map[string]any
+	cfgPath  string
+	cfgSrc   string
+	cfgEff   map[string]any
+
 	picking  bool
 	pickPath string
 	pickDirs []string
@@ -390,6 +397,7 @@ type gState struct {
 
 	btn struct {
 		quit, add, send, auto, open, choose, accept, reject, pickOK, pickUp liHit
+		gear, cfgOpen, cfgClose                                           liHit
 	}
 	peerHits []gHit
 	queueHits []gHit
@@ -555,6 +563,12 @@ func drawTopBar(w int) {
 	hot := inRect(q.X, q.Y, q.W, q.H)
 	roundRect(q.X, q.Y, q.W, q.H, 9, pick(hot, cPanel2, cBg))
 	text(q.X+11, q.Y+22, "×", 16, false, pick(hot, cText, cMuted))
+
+	g := gRect{X: w - 96, Y: 16, W: 32, H: 32}
+	ui.btn.gear.r = g
+	ghot := inRect(g.X, g.Y, g.W, g.H)
+	roundRect(g.X, g.Y, g.W, g.H, 9, pick(ghot, cPanel2, cBg))
+	iconGear(g.X+16, g.Y+16, pick(ghot, cText, cMuted), pick(ghot, cPanel2, cBg))
 }
 
 func pick(cond bool, a, b uint) uint {
@@ -924,7 +938,9 @@ func render() {
 	drawSendBar(x, h-190, rw)
 	drawRecvPanel(x, h-140, rw, 120)
 
-	if ui.picking {
+	if ui.settings {
+		drawSettings(w, h)
+	} else if ui.picking {
 		drawPicker(w, h)
 	} else if ui.offerIdx >= 0 && ui.offerIdx < len(ui.offers) {
 		drawOffer(w, h)
@@ -935,9 +951,18 @@ func render() {
 
 // ---------------- 小图标（自绘，不依赖字体字形） ----------------
 
+// iconGear 以 (cx,cy) 为中心画一个齿轮，bg 用于挖出中心孔
+func iconGear(cx, cy int, col, bg uint) {
+	offs := [8][2]int{{0, -8}, {6, -6}, {8, 0}, {6, 6}, {0, 8}, {-6, 6}, {-8, 0}, {-6, -6}}
+	for _, o := range offs {
+		roundRect(cx+o[0]-2, cy+o[1]-2, 5, 5, 1, col)
+	}
+	disc(cx, cy, 8, col)
+	disc(cx, cy, 4, bg)
+}
+
 // iconFolder 画一个 14x11 的文件夹图标，左上角 (x,y)
-func iconFolder(x, y int, col uint) {
-	roundRect(x+1, y, 6, 3, 1, col)
+func iconFolder(x, y int, col uint) {	roundRect(x+1, y, 6, 3, 1, col)
 	roundRect(x, y+2, 14, 9, 2, col)
 }
 
@@ -1114,7 +1139,186 @@ func setTip(s string, kind int) {
 	ui.tipKind = kind
 }
 
+// ---------------- 设置面板（只读） ----------------
+
+// 从 map 里安全取标量，缺字段时回落默认值
+func mapStr(m map[string]any, k, def string) string {
+	if m == nil {
+		return def
+	}
+	if v, ok := m[k].(string); ok && v != "" {
+		return v
+	}
+	return def
+}
+
+func mapBool(m map[string]any, k string, def bool) bool {
+	if m == nil {
+		return def
+	}
+	if v, ok := m[k].(bool); ok {
+		return v
+	}
+	return def
+}
+
+func mapInt(m map[string]any, k string, def int) int {
+	if m == nil {
+		return def
+	}
+	if v, ok := m[k].(float64); ok {
+		return int(v)
+	}
+	return def
+}
+
+func proxySub(m map[string]any) map[string]any {
+	if m == nil {
+		return nil
+	}
+	if p, ok := m["proxy"].(map[string]any); ok {
+		return p
+	}
+	return nil
+}
+
+func onOff(b bool) string {
+	if b {
+		return "开"
+	}
+	return "关"
+}
+
+func yesNo(b bool) string {
+	if b {
+		return "是"
+	}
+	return "否"
+}
+
+// openConfigFile 打开配置文件；文件还不存在时打开它所在的目录
+func openConfigFile() {
+	p := ui.cfgPath
+	if p == "" {
+		setTip("配置文件位置未知", 2)
+		return
+	}
+	if _, err := os.Stat(p); err == nil {
+		openPath(p)
+		setTip("已用系统默认程序打开配置文件", 0)
+		return
+	}
+	openPath(filepath.Dir(p))
+	setTip("配置文件尚未创建，已打开所在目录", 0)
+}
+
+func drawSettings(w, h int) {
+	fill(0, 0, w, h, 0x05080F)
+	bw, bh := 620, 700
+	bx, by := (w-bw)/2, (h-bh)/2
+	roundRect(bx, by, bw, bh, 16, cPanel)
+	text(bx+24, by+34, "设置", 15, true, cText)
+	text(bx+24, by+56, "配置文件由内核启动时读取；此处只做查看，改动请直接编辑文件后重启。", 10, false, cMuted2)
+
+	lx, vx := bx+24, bx+150
+	ry := by + 84
+	row := func(label, val string, strong bool) {
+		text(lx, ry, label, 12, false, cMuted)
+		c := cText
+		if strong {
+			c = cAccent
+		}
+		text(vx, ry, ellipsis(val, 12, false, bw-170), 12, false, c)
+		ry += 26
+	}
+	section := func(title string) {
+		ry += 8
+		text(lx, ry, title, 11, true, cMuted2)
+		fill(lx, ry+9, bw-48, 1, cLine)
+		ry += 28
+	}
+
+	cfg, eff := ui.cfg, ui.cfgEff
+	name := mapStr(cfg, "name", mapStr(eff, "name", ui.meName))
+	port := mapInt(cfg, "port", mapInt(eff, "port", 8778))
+	dir := mapStr(cfg, "save_dir", mapStr(eff, "dir", ui.saveDir))
+	auto := mapBool(cfg, "auto_accept", mapBool(eff, "auto_accept", ui.auto))
+	timeout := mapInt(cfg, "ask_timeout", mapInt(eff, "ask_timeout", 120))
+	disco := mapBool(cfg, "auto_discover", true)
+	multi := mapStr(cfg, "multicast_addr", "239.255.77.77:8777")
+	proxy := proxySub(cfg)
+	mode := mapStr(proxy, "mode", "none")
+	modeTxt := "不使用代理"
+	switch mode {
+	case "system":
+		modeTxt = "跟随系统代理"
+	case "custom":
+		modeTxt = "自定义代理"
+	}
+	url := mapStr(proxy, "url", "—")
+	bypass := mapBool(proxy, "bypass_lan", true)
+	peers := 0
+	if arr, ok := cfg["saved_peers"].([]any); ok {
+		peers = len(arr)
+	}
+
+	section("基本")
+	row("机器名称", name, false)
+	row("监听端口", fmt.Sprintf("%d（改动需重启）", port), false)
+	section("接收")
+	row("接收目录", dir, false)
+	row("自动接收", onOff(auto), false)
+	row("确认超时", fmt.Sprintf("%d 秒", timeout), false)
+	section("发现")
+	row("自动发现", onOff(disco), false)
+	row("组播地址", multi, false)
+	row("已保存设备", fmt.Sprintf("%d 台", peers), false)
+	section("网络代理")
+	row("代理模式", modeTxt, false)
+	row("代理地址", url, false)
+	row("局域网直连", yesNo(bypass), false)
+
+	// 配置文件位置
+	sy := by + bh - 116
+	fill(bx+24, sy-14, bw-48, 1, cLine)
+	text(bx+24, sy+6, "配置文件", 11, true, cMuted2)
+	src := "内置默认值"
+	if ui.cfgSrc == "file" {
+		src = "已从文件读取"
+	} else if ui.cfgPath != "" {
+		src = "内置默认值（文件尚未创建）"
+	}
+	text(bx+24, sy+26, ellipsis(ui.cfgPath, 11, false, bw-48), 11, false, cText)
+	text(bx+24, sy+44, src, 10, false, cMuted2)
+
+	openBtn := gRect{X: bx + bw - 306, Y: by + bh - 52, W: 130, H: 34}
+	closeBtn := gRect{X: bx + bw - 162, Y: by + bh - 52, W: 118, H: 34}
+	ui.btn.cfgOpen.r = openBtn
+	ui.btn.cfgClose.r = closeBtn
+
+	oh := inRect(openBtn.X, openBtn.Y, openBtn.W, openBtn.H)
+	roundRect(openBtn.X, openBtn.Y, openBtn.W, openBtn.H, 9, pick(oh, 0x24406E, cPanel2))
+	t1 := "打开配置文件"
+	text(openBtn.X+(openBtn.W-measure(t1, 12, false))/2, openBtn.Y+22, t1, 12, false, pick(oh, cText, cMuted))
+
+	ch := inRect(closeBtn.X, closeBtn.Y, closeBtn.W, closeBtn.H)
+	roundRect(closeBtn.X, closeBtn.Y, closeBtn.W, closeBtn.H, 9, pick(ch, 0x24406E, cPanel2))
+	t2 := "关闭"
+	text(closeBtn.X+(closeBtn.W-measure(t2, 12, true))/2, closeBtn.Y+22, t2, 12, true, cText)
+}
+
 func handleClick(x, y int) {
+	if ui.settings {
+		if ui.btn.cfgOpen.r.hit(x, y) {
+			openConfigFile()
+			return
+		}
+		if ui.btn.cfgClose.r.hit(x, y) || ui.btn.gear.r.hit(x, y) {
+			ui.settings = false
+			return
+		}
+		return
+	}
 	if ui.picking {
 		for _, h := range ui.pickHits {
 			if h.r.hit(x, y) {
@@ -1176,6 +1380,11 @@ func handleClick(x, y int) {
 
 	if ui.btn.quit.r.hit(x, y) {
 		quitApp()
+		return
+	}
+	if ui.btn.gear.r.hit(x, y) {
+		ui.settings = true
+		go func() { refreshConfig(); needRender() }()
 		return
 	}
 	for _, h := range ui.peerHits {
@@ -1414,12 +1623,21 @@ func refreshInfo() {
 
 func refreshConfig() {
 	var r struct {
-		AutoAccept bool   `json:"auto_accept"`
-		Dir        string `json:"dir"`
+		AutoAccept   bool           `json:"auto_accept"`
+		Dir          string         `json:"dir"`
+		Port         int            `json:"port"`
+		Config       map[string]any `json:"config"`
+		ConfigPath   string         `json:"config_path"`
+		ConfigSource string         `json:"config_source"`
+		Effective    map[string]any `json:"effective"`
 	}
 	if jsonGet("/api/config", &r) == nil {
 		ui.auto = r.AutoAccept
 		ui.saveDir = r.Dir
+		ui.cfg = r.Config
+		ui.cfgPath = r.ConfigPath
+		ui.cfgSrc = r.ConfigSource
+		ui.cfgEff = r.Effective
 	}
 }
 
@@ -1560,6 +1778,21 @@ func runLinuxGUI(w, h int) error {
 			}
 		}
 	}
+	if os.Getenv("QP_UI_CHECK") == "1" {
+		// 自检用：等内核就绪后直接打开设置面板，供截图核对
+		go func() {
+			for i := 0; i < 60; i++ {
+				if coreBase() != "" {
+					break
+				}
+				time.Sleep(200 * time.Millisecond)
+			}
+			refreshConfig()
+			refreshInfo()
+			ui.settings = true
+			needRender()
+		}()
+	}
 
 	var ev C.qp_event
 	render()
@@ -1619,7 +1852,10 @@ func runLinuxGUI(w, h int) error {
 			needRender()
 		case 5:
 			if int(ev.button) == 9 { // Esc
-				if ui.picking {
+				if ui.settings {
+					ui.settings = false
+					needRender()
+				} else if ui.picking {
 					ui.picking = false
 					needRender()
 				}
