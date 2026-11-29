@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-1.3.0}"
+VERSION="${VERSION:-1.4.0}"
 ROOT="$(pwd)"
 DIST="$ROOT/../dist"
 # 本地（macOS 自带 go 版本较旧时用自定义 SDK）与 CI 通用

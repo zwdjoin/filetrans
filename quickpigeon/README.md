@@ -35,7 +35,40 @@
 | --- | --- | --- |
 | macOS 11+ | Swift + AppKit | `快鸽.app`（arm64 / intel 两份） |
 | Windows 10/11 x64 | C# + .NET Framework WinForms | `快鸽.exe` 单文件 |
-| Linux | 命令行（无图形界面） | `qp-core` 单文件（amd64 / arm64） |
+| Linux | 命令行 / X11 原生窗口 | `qp-core` 单文件（amd64 / arm64） |
+
+## 配置文件
+
+设置不用改代码：程序启动时从**自己所在目录**读 `quickpigeon.json`，读不到就用内置默认值。
+
+| 优先级 | 位置 |
+| --- | --- |
+| 1 | 命令行参数 `-name` / `-port` / `-dir` / `-auto-accept` |
+| 2 | `-config <路径>` 指定的文件 |
+| 3 | 程序所在目录下的 `quickpigeon.json` |
+| 4 | 用户配置目录（程序目录不可写时）：Windows `%APPDATA%\QuickPigeon`、macOS `~/Library/Application Support/QuickPigeon`、Linux `~/.config/QuickPigeon` |
+| 5 | 内置默认值 |
+
+文件不存在时**不会自动生成**，只有点了「设置 → 保存」才写盘；只在启动时读一次，改完需重启。
+
+```json
+{
+  "name": "客厅的机器",
+  "port": 8778,
+  "save_dir": "/Users/me/Downloads/QuickPigeon",
+  "auto_accept": false,
+  "ask_timeout": 120,
+  "auto_discover": true,
+  "multicast_addr": "239.255.77.77:8777",
+  "proxy": { "mode": "system", "url": "", "bypass_lan": true },
+  "saved_peers": [{ "name": "书房电脑", "ip": "192.168.1.50", "os": "windows" }]
+}
+```
+
+- `proxy.mode`：`none`（直连）/ `system`（跟随系统代理）/ `custom`（用 `proxy.url`，支持 `http`、`https`、`socks5`、`socks5h`，可省略协议）。
+- `bypass_lan` 默认 `true`：回环、私网地址、链路本地地址、无点主机名、`.local`/`.lan`/`.home` 一律直连。
+- **设备发现走 UDP 组播，代理管不到它**；代理只影响发送方向发起的 HTTP 请求。
+- 端口改动在下次启动生效；被占用时内核会自动往后找可用端口。
 
 ## 构建
 
@@ -98,6 +131,7 @@ qp-core serve                 # 常驻服务（端口 8778）
 | `-no-open` | 不自动打开浏览器（界面外壳会带这个） | 关 |
 | `-parent-pid` | 父进程 PID，父进程退出时自杀 | 无 |
 | `-instance` | 单实例信息文件路径 | 平台默认位置 |
+| `-config` | 指定配置文件路径 | 程序所在目录的 `quickpigeon.json` |
 
 ## 协议
 

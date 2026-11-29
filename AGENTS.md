@@ -37,6 +37,8 @@
 | macOS 界面 | `quickpigeon/macos/main.swift`；内核通信层 `quickpigeon/macos/core.swift` |
 | Windows 界面 | `quickpigeon/windows/Program.cs`（单文件 C#，含内核通信 `Core` 与自检） |
 | Linux 界面 | `quickpigeon/gui_linux.go`（cgo 内联 X11/Xft，`//go:build linux && cgo`）；入口与 flock 单实例锁 `gui_entry_linux.go`；无界面构建的兜底 `gui_stub.go` |
+| 配置文件、代理、默认值 | `quickpigeon/config.go`（`DefaultConfig` / `LoadConfig` / `normalize` / `proxyFunc`） |
+| 配置读写接口 | `quickpigeon/main.go` 的 `handleConfig` / `configView` / `mergeConfig` |
 | 打包脚本 | `quickpigeon/build-macos.sh`、`build-linux.sh`（后者按有无 Xft 开发库决定是否出界面包） |
 | 端到端测试 | `quickpigeon/tests/kernel-e2e.sh` |
 
@@ -69,6 +71,8 @@ swiftc -O -target arm64-apple-macos11 -o /tmp/QP main.swift core.swift   # 在 m
 # 起一个接收端内核后：
 QP_UI_CHECK=2 /tmp/QP     # 验证设备行可点击/可选中
 QP_UI_CHECK=3 /tmp/QP     # 验证目录发送端到端
+QP_UI_CHECK=6 /tmp/QP     # 打开设置窗口（截图核对布局）
+QP_UI_CHECK=7 /tmp/QP     # 填一份设置并保存，回读配置文件核对落盘
 ```
 
 改了 Windows 界面的，在 Windows 上用 `csc` 编译后用环境变量自检（无需人工点击）：
@@ -79,17 +83,21 @@ $env:QP_UI_CHECK="2"; $env:QP_CHECK_SRC="C:\path\to\dir"; $env:QP_CHECK_OUT="C:\
 
 $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续传端到端
 .\快鸽.exe
+
+$env:QP_UI_CHECK="5"; $env:QP_CHECK_OUT="C:\path\to\settings.txt"   # 打开设置窗口并停住 20 秒
+.\快鸽.exe                                  # 期间用截屏核对布局，控件树写在 out 里
 ```
 
 细节与前置清理步骤见 [开发与调试指南](docs/开发与调试指南.md)。
 
-## 最容易踩的五个坑
+## 最容易踩的六个坑
 
 1. **macOS 设备行点不中**：两个原因叠加。① 行内的 `NSTextField` 会截获鼠标事件，`PeerRow.hitTest` 必须返回 `self`；② `NSScrollView` 的 `documentView` 必须有高度约束（`height >= clipView.height` + `bottom == 内容底部`），否则它是 0 高度：行照样画出来（AppKit 不裁剪子视图），但点击落在边界外被丢弃。改完用 `QP_UI_CHECK=2`（真实 NSEvent 分发）和 `=5`（CGEvent 真实系统点击）验证，别只调 `onClick()`。
 2. **发目录丢层级**：macOS 的 `/tmp` 是 `/private/tmp` 的软链，算相对路径要同时匹配 `parent` 与 `resolvingSymlinksInPath()` 的结果。
 3. **断点续传变成"假完整"**：服务端 `saveStream` 必须做 `start+n == Expected` 校验，且 `chunked && !final` 时提前返回、不改名。
 4. **`CGO_ENABLED=0` 与界面**：`gui_linux.go` 只在 `linux && cgo` 下参与编译，其余情况走 `gui_stub.go`。任何判定"要不要进界面"的代码都必须先问 `guiAvailable()`，否则无界面构建在有 `DISPLAY` 的机器上一启动就报错退出——服务器上跑 `qp` 不该被挡住。
 5. **Windows 自绘文字发虚**：不要 `g.ScaleTransform` 连文字一起放大，字号已按 DPI 乘过。用 `T.Txt()`：`g.Save()` → `ResetTransform()` → 把 rect 乘 `S` 并 `Math.Round` 到整数像素 → `DrawString` → `Restore`。
+6. **`DefaultConfig()` 里两个 `*bool` 不能共用一个变量取址**：`encoding/json` 解码指针字段时直接写指针指向的值，不是新分配。曾经 `AutoDiscover` 和 `Proxy.BypassLAN` 指向同一个 `t`，配置文件里写 `"auto_discover": false` 会连带把 `bypass_lan` 变成 `false`。每个指针字段都要独立取址，`normalize()` 里同理。
 
 ## 提交约定
 
@@ -99,4 +107,8 @@ $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续�
 
 ## 当前状态
 
-v1.3.0：macOS、Windows、Linux 三端（Linux 首次提供原生窗口）与三端命令行均已实测，产物由 CI 自动构建。这一版加了「接收前先选保存目录」（内核 `/api/decision` 带 `dir`，落点与续传起点整体重算）、发送端按顶层目录折叠成一行、Linux 原生界面（cgo + 系统自带 X11/Xft），并修掉「界面入口没接上导致双击无窗口」和 Windows 弹窗叠加。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
+v1.4.0：加了**配置文件与设置页**。内核侧 `quickpigeon.json`（程序目录优先，不可写时回落用户配置目录；不存在就用默认值、只在保存时写盘），可配 机器名称 / 监听端口 / 接收目录 / 自动接收 / 确认超时 / 自动发现开关 / 组播地址 / 网络代理 / 已保存设备；`/api/config` 同时提供读写。macOS 与 Windows 都有齿轮按钮打开设置窗口，Linux 图形版暂用配置文件（cgo 手绘界面没有文本输入控件）。代理三态 none/system/custom，局域网地址始终直连，设备发现走 UDP 组播不受代理影响。
+
+v1.3.0：三端（Linux 首次提供原生窗口）与三端命令行均已实测，产物由 CI 自动构建。加了「接收前先选保存目录」、发送端按顶层目录折叠成一行、Linux 原生界面，并修掉「界面入口没接上导致双击无窗口」和 Windows 弹窗叠加。
+
+待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
