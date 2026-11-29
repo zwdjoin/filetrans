@@ -1,0 +1,428 @@
+package main
+
+import (
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strings"
+	"sync"
+	"time"
+)
+
+// ---------------- 传输协商 ----------------
+
+type OfferFile struct {
+	Name string `json:"name"`
+	Path string `json:"path"` // 相对路径，含子目录；为空时等同 Name
+	Size int64  `json:"size"`
+	// Offset 由接收方在协商时填写：该文件已经收下的字节数，发送方从这里续传
+	Offset int64 `json:"offset"`
+}
+
+// partialSuffix 未完成文件的临时后缀，同名文件重发时可据此续传
+const partialSuffix = ".qpdownloading"
+
+type targetInfo struct {
+	Dst      string
+	Offset   int64
+	Expected int64
+}
+
+
+type senderInfo struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	OS   string `json:"os"`
+}
+
+type Offer struct {
+	ID       string      `json:"id"`
+	FromID   string      `json:"from_id"`
+	FromName string      `json:"from_name"`
+	FromOS   string      `json:"from_os"`
+	FromIP   string      `json:"from_ip"`
+	Files    []OfferFile `json:"files"`
+	Created  int64       `json:"created"`
+
+	targets map[string]targetInfo // 相对路径 -> 落盘位置与续传位置
+
+	mu     sync.Mutex
+	status string // pending | accepted | rejected | expired | cancelled
+	hook   chan string
+}
+
+func (o *Offer) getStatus() string {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	return o.status
+}
+
+func (o *Offer) decide(st string) bool {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.status != "pending" {
+		return false
+	}
+	o.status = st
+	select {
+	case o.hook <- st:
+	default:
+	}
+	return true
+}
+
+func (a *App) addOffer(o *Offer) {
+	a.offersMu.Lock()
+	defer a.offersMu.Unlock()
+	a.offers[o.ID] = o
+	// 顺手清理 10 分钟前的
+	for id, x := range a.offers {
+		if time.Since(time.Unix(x.Created, 0)) > 10*time.Minute {
+			delete(a.offers, id)
+		}
+	}
+}
+
+func (a *App) getOffer(id string) (*Offer, bool) {
+	a.offersMu.Lock()
+	defer a.offersMu.Unlock()
+	o, ok := a.offers[id]
+	return o, ok
+}
+
+// handleOffer 由发送方调用：登记一次传输请求，等待本机用户确认。
+func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, 405, "method not allowed")
+		return
+	}
+	var req struct {
+		From  senderInfo  `json:"from"`
+		Files []OfferFile `json:"files"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		writeErr(w, 400, "bad request")
+		return
+	}
+	if len(req.Files) == 0 {
+		writeErr(w, 400, "没有待传输的文件")
+		return
+	}
+	if len(req.Files) > 2000 {
+		writeErr(w, 400, "一次最多 2000 个文件")
+		return
+	}
+	// 规范化相对路径，并算出每个文件落到哪里、能从哪里续传
+	targets := make(map[string]targetInfo, len(req.Files))
+	for i := range req.Files {
+		rel := sanitizeRelPath(req.Files[i].Path)
+		if rel == "" {
+			rel = sanitizeName(req.Files[i].Name)
+		}
+		req.Files[i].Path = rel
+		req.Files[i].Name = filepath.Base(rel)
+		dst, off := a.resolveTarget(rel, req.Files[i].Size)
+		req.Files[i].Offset = off
+		targets[rel] = targetInfo{Dst: dst, Offset: off, Expected: req.Files[i].Size}
+	}
+
+	host, _, _ := net.SplitHostPort(r.RemoteAddr)
+
+	a.mu.RLock()
+	auto := a.autoAccept
+	a.mu.RUnlock()
+
+	o := &Offer{
+		ID:       randID(6),
+		FromID:   req.From.ID,
+		FromName: req.From.Name,
+		FromOS:   req.From.OS,
+		FromIP:   host,
+		Files:    req.Files,
+		Created:  time.Now().Unix(),
+		targets:  targets,
+		status:   "pending",
+		hook:     make(chan string, 1),
+	}
+	if o.FromName == "" {
+		o.FromName = host
+	}
+	a.addOffer(o)
+
+	if auto {
+		o.decide("accepted")
+	} else {
+		select {
+		case <-o.hook:
+		case <-time.After(120 * time.Second):
+			o.decide("expired")
+		case <-r.Context().Done():
+			o.decide("cancelled")
+		}
+	}
+
+	writeJSON(w, map[string]any{
+		"ok":       true,
+		"offer_id": o.ID,
+		"status":   o.getStatus(),
+		"files":    o.Files, // 含每个文件的续传起点 offset
+	})
+}
+
+// handleOffers 返回当前待确认的请求，供接收方界面弹窗。
+func (a *App) handleOffers(w http.ResponseWriter, r *http.Request) {
+	a.offersMu.Lock()
+	list := make([]map[string]any, 0, len(a.offers))
+	for _, o := range a.offers {
+		if o.getStatus() != "pending" {
+			continue
+		}
+		list = append(list, map[string]any{
+			"offer_id":  o.ID,
+			"from_name": o.FromName,
+			"from_os":   o.FromOS,
+			"from_ip":   o.FromIP,
+			"files":     o.Files,
+			"created":   o.Created,
+		})
+	}
+	a.offersMu.Unlock()
+	writeJSON(w, map[string]any{"ok": true, "offers": list})
+}
+
+// handleDecision 由接收方界面调用：接受或拒绝。
+func (a *App) handleDecision(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		writeErr(w, 405, "method not allowed")
+		return
+	}
+	var req struct {
+		OfferID string `json:"offer_id"`
+		Action  string `json:"action"`
+	}
+	if err := readJSON(r, &req); err != nil {
+		writeErr(w, 400, "bad request")
+		return
+	}
+	o, ok := a.getOffer(req.OfferID)
+	if !ok {
+		writeErr(w, 404, "请求不存在或已过期")
+		return
+	}
+	st := "rejected"
+	if req.Action == "accept" {
+		st = "accepted"
+	}
+	if !o.decide(st) {
+		writeErr(w, 409, "该请求已处理")
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true, "status": st})
+}
+
+// ---------------- 文件上传 ----------------
+
+
+func (a *App) handleFiles(w http.ResponseWriter, r *http.Request) {
+	a.filesMu.RLock()
+	out := make([]*FileRec, len(a.files))
+	copy(out, a.files)
+	a.filesMu.RUnlock()
+	// 新的在前
+	for i, j := 0, len(out)-1; i < j; i, j = i+1, j-1 {
+		out[i], out[j] = out[j], out[i]
+	}
+	writeJSON(w, map[string]any{"ok": true, "files": out})
+}
+
+func (a *App) handleDownload(w http.ResponseWriter, r *http.Request) {
+	name := r.URL.Query().Get("name")
+	a.filesMu.RLock()
+	var target string
+	for _, f := range a.files {
+		if f.Name == name {
+			target = f.Path
+			break
+		}
+	}
+	a.filesMu.RUnlock()
+	if target == "" {
+		http.Error(w, "文件不存在", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", urlEncode(name)))
+	http.ServeFile(w, r, target)
+}
+
+func (a *App) handleReveal(w http.ResponseWriter, r *http.Request) {
+	var target string
+	if r.Method == http.MethodPost {
+		var req struct {
+			Name string `json:"name"`
+		}
+		_ = readJSON(r, &req)
+		a.filesMu.RLock()
+		for _, f := range a.files {
+			if f.Name == req.Name {
+				target = f.Path
+				break
+			}
+		}
+		a.filesMu.RUnlock()
+	} else {
+		target = a.saveDir
+	}
+	if target == "" {
+		target = a.saveDir
+	}
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "darwin":
+		cmd = exec.Command("open", "-R", target)
+	case "windows":
+		cmd = exec.Command("explorer", "/select,", target)
+	default:
+		cmd = exec.Command("xdg-open", filepath.Dir(target))
+	}
+	if err := cmd.Start(); err != nil {
+		writeErr(w, 500, "无法打开目录: "+err.Error())
+		return
+	}
+	writeJSON(w, map[string]any{"ok": true})
+}
+
+// ---------------- 工具 ----------------
+
+func sanitizeName(n string) string {
+	n = strings.ReplaceAll(n, "\\", "/")
+	if i := strings.LastIndex(n, "/"); i >= 0 {
+		n = n[i+1:]
+	}
+	n = strings.Map(func(r rune) rune {
+		switch r {
+		case '<', '>', ':', '"', '/', '\\', '|', '?', '*', 0:
+			return '_'
+		}
+		if r < 32 {
+			return -1
+		}
+		return r
+	}, n)
+	n = strings.TrimSpace(n)
+	n = strings.Trim(n, ".")
+	if n == "" {
+		n = "unnamed_" + time.Now().Format("150405")
+	}
+	if len([]rune(n)) > 180 {
+		ext := filepath.Ext(n)
+		base := strings.TrimSuffix(n, ext)
+		r := []rune(base)
+		if len(r) > 160 {
+			base = string(r[:160])
+		}
+		n = base + ext
+	}
+	return n
+}
+
+// sanitizeRelPath 把客户端给的相对路径规范化：
+// 去掉盘符、绝对路径前缀、.. 段，逐段清理非法字符，最多保留 16 层。
+func sanitizeRelPath(p string) string {
+	p = strings.ReplaceAll(p, "\\", "/")
+	p = strings.TrimSpace(p)
+	if len(p) > 1 && p[1] == ':' {
+		p = p[2:]
+	}
+	p = strings.TrimLeft(p, "/")
+	parts := strings.Split(p, "/")
+	var out []string
+	for _, seg := range parts {
+		seg = strings.TrimSpace(seg)
+		if seg == "" || seg == "." || seg == ".." {
+			continue
+		}
+		seg = sanitizeName(seg)
+		out = append(out, seg)
+	}
+	if len(out) == 0 {
+		return ""
+	}
+	if len(out) > 16 {
+		out = out[len(out)-16:]
+	}
+	return strings.Join(out, "/")
+}
+
+// resolveTarget 决定一个相对路径最终落在哪里，以及可以从哪个字节继续。
+// size < 0 表示未知大小，此时不做续传判断。
+func (a *App) resolveTarget(rel string, size int64) (string, int64) {
+	dst := filepath.Join(a.saveDir, filepath.FromSlash(rel))
+	tmp := dst + partialSuffix
+	if size >= 0 {
+		if st, err := os.Stat(tmp); err == nil && st.Size() < size {
+			_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+			return dst, st.Size()
+		}
+		if st, err := os.Stat(dst); err == nil {
+			if st.Size() == size {
+				_ = os.Remove(tmp)
+				return dst, size // 已经完整收过
+			}
+			dst = uniquePathRel(a.saveDir, rel)
+		}
+	}
+	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+	return dst, 0
+}
+
+// uniquePathRel 与 uniquePath 相同，但保留子目录结构。
+func uniquePathRel(dir, rel string) string {
+	p := filepath.Join(dir, filepath.FromSlash(rel))
+	if _, err := os.Stat(p); os.IsNotExist(err) {
+		return p
+	}
+	d := filepath.Dir(p)
+	name := filepath.Base(p)
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	for i := 1; i < 10000; i++ {
+		q := filepath.Join(d, fmt.Sprintf("%s (%d)%s", base, i, ext))
+		if _, err := os.Stat(q); os.IsNotExist(err) {
+			return q
+		}
+	}
+	return filepath.Join(d, fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext))
+}
+
+func uniquePath(dir, name string) string {	p := filepath.Join(dir, name)
+	if _, err := os.Stat(p); os.IsNotExist(err) {
+		return p
+	}
+	ext := filepath.Ext(name)
+	base := strings.TrimSuffix(name, ext)
+	for i := 1; i < 10000; i++ {
+		p = filepath.Join(dir, fmt.Sprintf("%s (%d)%s", base, i, ext))
+		if _, err := os.Stat(p); os.IsNotExist(err) {
+			return p
+		}
+	}
+	return filepath.Join(dir, fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext))
+}
+
+func urlEncode(s string) string {
+	// 只编码非 ASCII 与少数保留字符，保留可读性
+	var b strings.Builder
+	for _, c := range []byte(s) {
+		if (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
+			c == '-' || c == '_' || c == '.' || c == '~' {
+			b.WriteByte(c)
+		} else {
+			b.WriteString(fmt.Sprintf("%%%02X", c))
+		}
+	}
+	return b.String()
+}

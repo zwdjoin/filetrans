@@ -1,0 +1,32 @@
+# 构建产物
+dist/
+*.zip
+*.tar.gz
+!_testdata/*.zip
+
+# Go
+/qp-core
+/qp-core-test
+quickpigeon/qp-core
+quickpigeon/qp-core.exe
+quickpigeon/qp-core-test
+quickpigeon/dist/
+
+# macOS
+.DS_Store
+._*
+*.app/
+quickpigeon/assets/icon.iconset/
+quickpigeon/assets/icon.png
+/tmp-qp-*
+
+# Windows
+*.user
+*.suo
+bin/
+obj/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp

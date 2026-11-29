@@ -1,0 +1,75 @@
+# AGENTS.md
+
+给 AI 编码助手（Codex / Claude Code / Cursor 等）的项目须知。**动代码前请完整读一遍**，否则很容易违反下面几条硬约束。
+
+## 项目是什么
+
+「快鸽 QuickPigeon」：局域网文件快传工具。只做两件事——**自动发现同网段设备**、**点对点互传文件与文件夹**。
+
+结构：一个 Go 内核（发现 + 传输，所有平台共用）+ 各平台原生界面外壳（只调内核的本地 HTTP 接口）。
+
+## 可以立刻上手的三个文件
+
+| 文件 | 作用 |
+| --- | --- |
+| [docs/需求说明.md](docs/需求说明.md) | 要什么、**不要什么**、验收标准。改功能前必读 |
+| [docs/设计文档.md](docs/设计文档.md) | 架构、协议字段、落盘算法、决策记录 |
+| [docs/开发与调试指南.md](docs/开发与调试指南.md) | 构建、测试命令、**踩坑清单** |
+
+## 硬约束（违反即视为改错）
+
+1. **不要引入 WebView / 内嵌浏览器 / 网页界面**。界面必须是平台原生窗口（macOS AppKit、Windows WinForms/原生控件、Linux 原生 GUI 库或命令行）。这条是用户明确否决过的。
+2. **不要引入第三方运行时依赖**。Go 侧只用标准库；Windows 只用系统自带 .NET Framework；macOS 只用系统自带框架。不要加 npm/Electron/Flutter/Tauri。
+3. **保持单文件交付**：每个平台对外只有一个可执行文件或应用包（内核二进制内嵌为资源）。
+4. **绝不覆盖用户文件**：同名冲突只能改名为 `名字 (1).ext`。
+5. **正式文件名一旦出现，内容必须完整**：未收满的数据只能存在 `*.qpdownloading` 里。
+6. **保持向后兼容**：`/api/upload` 的 multipart 分支不能删，老版本 Windows 客户端依赖它；`/api/offer` 的 `name` 字段在没有 `path` 时仍要能用。
+
+## 改动落点速查
+
+| 要改什么 | 改这里 |
+| --- | --- |
+| 发现逻辑、心跳、离线上限 | `quickpigeon/discovery.go` |
+| 协商、落点计算、路径净化、重名 | `quickpigeon/transfer.go`（`sanitizeRelPath` / `resolveTarget` / `uniquePathRel`） |
+| 上传落盘、分块、断点 | `quickpigeon/transfer_upload.go`（`saveStream`） |
+| HTTP 路由、单实例、启动参数 | `quickpigeon/main.go` |
+| 命令行子命令（ls/send/files） | `quickpigeon/cli.go` |
+| macOS 界面 | `quickpigeon/macos/main.swift`；内核通信层 `quickpigeon/macos/core.swift` |
+| Windows 界面 | `quickpigeon/windows/Program.cs`（待补入仓库） |
+| 打包脚本 | `quickpigeon/build-macos.sh`、`build-linux.sh` |
+| 端到端测试 | `quickpigeon/tests/kernel-e2e.sh` |
+
+## 改完必须验证
+
+```bash
+cd quickpigeon
+go vet ./... && go build -o /tmp/qp-core-test .
+./tests/kernel-e2e.sh /tmp/qp-core-test      # 必须全绿
+```
+
+改了 macOS 界面的，还要跑程序内自检：
+
+```bash
+swiftc -O -target arm64-apple-macos11 -o /tmp/QP main.swift core.swift   # 在 macos/ 下
+# 起一个接收端内核后：
+QP_UI_CHECK=2 /tmp/QP     # 验证设备行可点击/可选中
+QP_UI_CHECK=3 /tmp/QP     # 验证目录发送端到端
+```
+
+细节与前置清理步骤见 [开发与调试指南](docs/开发与调试指南.md)。
+
+## 最容易踩的三个坑
+
+1. **macOS 设备行点不中**：行内的 `NSTextField` 会截获鼠标事件。`PeerRow.hitTest` 必须返回 `self`，不要删。
+2. **发目录丢层级**：macOS 的 `/tmp` 是 `/private/tmp` 的软链，算相对路径要同时匹配 `parent` 与 `resolvingSymlinksInPath()` 的结果。
+3. **断点续传变成"假完整"**：服务端 `saveStream` 必须做 `start+n == Expected` 校验，且 `chunked && !final` 时提前返回、不改名。
+
+## 提交约定
+
+- 提交信息用 `feat: / fix: / docs: / chore:` 前缀，一句话说清"改了什么、为什么"。
+- 版本号两处同步：`quickpigeon/main.go` 的 `const Version` 与 `build-*.sh` 的 `VERSION`。
+- 不要提交 `dist/`（已在 `.gitignore`）。
+
+## 当前状态
+
+v1.2.0：macOS 与 Linux 已完成并实测；Windows 已可用但仍基于 v1.1.0 内核，其界面源码尚未入库。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。

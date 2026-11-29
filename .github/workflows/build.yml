@@ -1,0 +1,191 @@
+name: build
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GO_VERSION: '1.22'
+
+jobs:
+  # 1) 功能回归：内核端到端测试（目录结构、断点续传、重名、路径穿越、兼容性）
+  test:
+    name: 内核端到端测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: quickpigeon/go.mod
+      - name: go vet / build
+        working-directory: quickpigeon
+        run: |
+          go vet ./...
+          go build -o /tmp/qp-core-test .
+      - name: 端到端测试
+        working-directory: quickpigeon
+        run: chmod +x tests/kernel-e2e.sh && ./tests/kernel-e2e.sh /tmp/qp-core-test
+
+  # 2) 六平台内核（逻辑只写一次，交叉编译）
+  kernel:
+    name: 内核 ${{ matrix.goos }}-${{ matrix.goarch }}
+    needs: test
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { goos: darwin,  goarch: amd64, ext: '' }
+          - { goos: darwin,  goarch: arm64, ext: '' }
+          - { goos: windows, goarch: amd64, ext: '.exe' }
+          - { goos: windows, goarch: arm64, ext: '.exe' }
+          - { goos: linux,   goarch: amd64, ext: '' }
+          - { goos: linux,   goarch: arm64, ext: '' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: quickpigeon/go.mod
+      - name: 编译
+        working-directory: quickpigeon
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+          CGO_ENABLED: '0'
+        run: |
+          OUT="qp-core-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}"
+          go build -trimpath -ldflags "-s -w" -o "$OUT" .
+          ls -lh "$OUT"
+          file "$OUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: quickpigeon/qp-core-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.ext }}
+          if-no-files-found: error
+
+  # 3) macOS 原生应用包（Swift + AppKit，双架构）
+  macos:
+    name: macOS 应用包
+    needs: test
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: quickpigeon/go.mod
+      - name: 构建
+        working-directory: quickpigeon
+        run: |
+          chmod +x build-macos.sh
+          ./build-macos.sh
+      - name: 校验产物
+        working-directory: quickpigeon/../dist
+        run: |
+          ls -lh *.zip
+          for z in *.zip; do unzip -l "$z" | head -6; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-app
+          path: dist/*macos*.zip
+          if-no-files-found: error
+
+  # 4) Linux 命令行包
+  linux:
+    name: Linux 命令行包
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: quickpigeon/go.mod
+      - name: 构建
+        working-directory: quickpigeon
+        run: |
+          chmod +x build-linux.sh
+          ./build-linux.sh
+      - name: 冒烟测试（真实运行打包出来的二进制）
+        working-directory: quickpigeon
+        run: |
+          T=$(mktemp -d)
+          tar -xzf ../dist/*linux-amd64.tar.gz -C "$T"
+          "$T"/quickpigeon-*/qp-core --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-cli
+          path: dist/*linux*.tar.gz
+          if-no-files-found: error
+
+  # 5) Windows 原生应用（C# WinForms）。源码入库后自动启用。
+  windows:
+    name: Windows 应用
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 检查源码是否已入库
+        id: check
+        shell: pwsh
+        run: |
+          if (Test-Path "quickpigeon/windows/Program.cs") { "found=true" >> $env:GITHUB_OUTPUT }
+          else { "found=false" >> $env:GITHUB_OUTPUT; Write-Host "windows/Program.cs 尚未入库，跳过 Windows 构建" }
+      - uses: actions/setup-go@v5
+        if: steps.check.outputs.found == 'true'
+        with:
+          go-version: ${{ env.GO_VERSION }}
+          cache-dependency-path: quickpigeon/go.mod
+      - name: 编译内核与界面
+        if: steps.check.outputs.found == 'true'
+        working-directory: quickpigeon
+        shell: pwsh
+        run: |
+          $env:GOOS="windows"; $env:GOARCH="amd64"; $env:CGO_ENABLED="0"
+          go build -trimpath -ldflags "-s -w" -o windows/qp-core.exe .
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $res = "$PWD\windows\qp-core.exe,qp-core.exe"
+          & $csc /nologo /target:winexe /platform:x64 /codepage:65001 /optimize+ `
+            /r:System.dll /r:System.Core.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll `
+            /r:System.Web.Extensions.dll /r:System.Net.Http.dll /r:System.Net.NetworkInformation.dll `
+            "/resource:$res" "/win32icon:$PWD\assets\AppIcon.ico" `
+            /out:"$PWD\windows\快鸽.exe" "$PWD\windows\Program.cs"
+          if (-not (Test-Path "windows\快鸽.exe")) { throw "编译失败" }
+          Get-Item "windows\快鸽.exe" | Format-List Name,Length
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.found == 'true'
+        with:
+          name: windows-app
+          path: quickpigeon/windows/快鸽.exe
+          if-no-files-found: error
+
+  # 6) 打 tag 时发布 Release，附上全部产物
+  release:
+    name: 发布 Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ macos, linux ]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: 整理产物
+        run: |
+          mkdir -p out
+          find artifacts -type f \( -name '*.zip' -o -name '*.tar.gz' \) -exec cp {} out/ \;
+          ls -lh out/
+      - name: 创建 Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: out/*
+          generate_release_notes: true
+          draft: false
+          fail_on_unmatched_files: false
