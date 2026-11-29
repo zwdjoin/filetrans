@@ -167,6 +167,21 @@ final class Core {
         return out
     }
 
+    /// GET 任意接口并返回原始 JSON 对象（配置页用）
+    func getJSON(_ path: String) -> [String: Any]? {
+        guard port > 0, let url = URL(string: "http://127.0.0.1:\(port)\(path)") else { return nil }
+        var req = URLRequest(url: url)
+        req.timeoutInterval = 5
+        let sem = DispatchSemaphore(value: 0)
+        var out: [String: Any]?
+        URLSession.shared.dataTask(with: req) { d, _, _ in
+            if let d = d { out = try? JSONSerialization.jsonObject(with: d) as? [String: Any] }
+            sem.signal()
+        }.resume()
+        _ = sem.wait(timeout: .now() + 6)
+        return out
+    }
+
     @discardableResult
     func postJSON(_ path: String, _ body: [String: Any], timeout: TimeInterval = 10) -> [String: Any]? {
         guard port > 0, let url = URL(string: "http://127.0.0.1:\(port)\(path)") else { return nil }

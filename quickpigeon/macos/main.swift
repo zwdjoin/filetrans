@@ -152,6 +152,12 @@ final class MainController: NSObject, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "1" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.dumpLayout() }
         }
+        if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "6" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.openSettings() }
+        }
+        if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "7" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { self.selfCheckSettings() }
+        }
         if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "2" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) { self.selfCheckHit() }
         }
@@ -405,6 +411,12 @@ final class MainController: NSObject, NSWindowDelegate {
         dot.layer?.cornerRadius = 3
         dot.translatesAutoresizingMaskIntoConstraints = false
 
+        let gearBtn = NSButton(title: "", target: self, action: #selector(openSettings))
+        gearBtn.image = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "设置")
+        gearBtn.isBordered = false
+        gearBtn.contentTintColor = C.muted2
+        gearBtn.translatesAutoresizingMaskIntoConstraints = false
+
         let quitBtn = NSButton(title: "", target: self, action: #selector(handleQuit))
         quitBtn.image = NSImage(systemSymbolName: "power", accessibilityDescription: "退出")
         quitBtn.isBordered = false
@@ -417,7 +429,7 @@ final class MainController: NSObject, NSWindowDelegate {
         nameBtn.contentTintColor = C.muted2
         nameBtn.translatesAutoresizingMaskIntoConstraints = false
 
-        [logoBox, title, sub, selfNameLabel, nameBtn, selfAddrLabel, dot, peerCountLabel, quitBtn].forEach { header.addSubview($0) }
+        [logoBox, title, sub, selfNameLabel, nameBtn, selfAddrLabel, dot, peerCountLabel, gearBtn, quitBtn].forEach { header.addSubview($0) }
 
         // ---- 左侧 ----
         let sidebar = RoundView()
@@ -541,7 +553,12 @@ final class MainController: NSObject, NSWindowDelegate {
             quitBtn.widthAnchor.constraint(equalToConstant: 26),
             quitBtn.heightAnchor.constraint(equalToConstant: 26),
 
-            peerCountLabel.trailingAnchor.constraint(equalTo: quitBtn.leadingAnchor, constant: -12),
+            gearBtn.trailingAnchor.constraint(equalTo: quitBtn.leadingAnchor, constant: -6),
+            gearBtn.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+            gearBtn.widthAnchor.constraint(equalToConstant: 26),
+            gearBtn.heightAnchor.constraint(equalToConstant: 26),
+
+            peerCountLabel.trailingAnchor.constraint(equalTo: gearBtn.leadingAnchor, constant: -12),
             peerCountLabel.centerYAnchor.constraint(equalTo: header.centerYAnchor),
             dot.trailingAnchor.constraint(equalTo: peerCountLabel.leadingAnchor, constant: -5),
             dot.centerYAnchor.constraint(equalTo: header.centerYAnchor),
@@ -684,6 +701,43 @@ final class MainController: NSObject, NSWindowDelegate {
     func refreshFiles() {
         guard let r = core.get("/api/files", as: FilesResp.self) else { return }
         DispatchQueue.main.async { self.renderFiles(r.files) }
+    }
+
+    var settings: SettingsController?
+
+    /// 自检：填一份设置并保存，把落盘结果写到 /tmp/qpset/savecheck.txt
+    func selfCheckSettings() {
+        openSettings()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            guard let s = self.settings else { return }
+            s.nameField.stringValue = "测试机甲"
+            s.portField.stringValue = "8899"
+            s.chosenDir = NSTemporaryDirectory() + "qpset/收件"
+            s.dirValue.stringValue = s.chosenDir
+            s.autoRecv.state = .on
+            s.timeoutField.stringValue = "60"
+            s.autoDisc.state = .off
+            s.multicastField.stringValue = "239.255.77.66:8766"
+            s.proxyMode.selectItem(at: 2)
+            s.proxyField.stringValue = "socks5://127.0.0.1:1080"
+            s.bypassLan.state = .on
+            s.proxyModeChanged()
+            DispatchQueue.global().asyncAfter(deadline: .now() + 2.5) {
+                let txt = (try? String(contentsOfFile: NSTemporaryDirectory() + "qpset/quickpigeon.json", encoding: .utf8)) ?? "NOFILE"
+                let cfg = (s.core.getJSON("/api/config") ?? [:])
+                let extra = "\n--- /api/config ---\nname=\(cfg["config"] as? [String: Any] ?? [:])"
+                try? (txt + extra).write(toFile: NSTemporaryDirectory() + "qpset/savecheck.txt", atomically: true, encoding: .utf8)
+                exit(0)
+            }
+            s.saveSettings()
+        }
+    }
+
+    @objc func openSettings() {
+        if settings == nil {
+            settings = SettingsController(core: core, host: self)
+        }
+        settings?.show()
     }
 
     func refreshConfig() {
@@ -1361,6 +1415,264 @@ func acquireSingleInstance() -> Bool {
         for a in others { a.activate(options: [.activateAllWindows]) }
     }
     return false
+}
+
+// MARK: - 设置窗口
+
+final class SettingsController: NSObject {
+    let core: Core
+    weak var host: MainController?
+    var window: NSWindow!
+
+    let nameField = NSTextField()
+    let portField = NSTextField()
+    let dirValue = NSTextField(labelWithString: "")
+    let autoRecv = NSButton(checkboxWithTitle: "自动接收，不再每次确认", target: nil, action: nil)
+    let timeoutField = NSTextField()
+    let autoDisc = NSButton(checkboxWithTitle: "自动发现局域网设备（关闭后只能手动添加）", target: nil, action: nil)
+    let multicastField = NSTextField()
+    let proxyMode = NSPopUpButton(frame: .zero, pullsDown: false)
+    let proxyField = NSTextField()
+    let bypassLan = NSButton(checkboxWithTitle: "局域网内地址始终直连（推荐）", target: nil, action: nil)
+    private let pathValue = NSTextField(labelWithString: "")
+    var chosenDir = ""
+    private let proxyModes = ["none", "system", "custom"]
+
+    init(core: Core, host: MainController) {
+        self.core = core
+        self.host = host
+        super.init()
+        buildWindow()
+    }
+
+    private func buildWindow() {
+        let w: CGFloat = 620
+        let h: CGFloat = 666
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: w, height: h),
+                          styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.title = "快鸽 · 设置"
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = C.bg
+        window.isReleasedWhenClosed = false
+        let root = FlippedView()
+        root.wantsLayer = true
+        root.layer?.backgroundColor = C.bg.cgColor
+        window.contentView = root
+
+        func text(_ str: String, _ size: CGFloat, _ color: NSColor) -> NSTextField {
+            let t = NSTextField(labelWithString: str)
+            t.font = NSFont.systemFont(ofSize: size)
+            t.textColor = color
+            return t
+        }
+        func put(_ v: NSView, _ x: CGFloat, _ y: CGFloat, _ ww: CGFloat, _ hh: CGFloat) {
+            v.frame = NSRect(x: x, y: y, width: ww, height: hh)
+            root.addSubview(v)
+        }
+        func styleField(_ f: NSTextField) {
+            f.font = NSFont.systemFont(ofSize: 12.5)
+            f.textColor = C.text
+            f.backgroundColor = C.panel2
+            f.drawsBackground = true
+            f.isBordered = true
+            f.bezelStyle = .roundedBezel
+            f.focusRingType = .none
+        }
+        func section(_ title: String, _ y: CGFloat) {
+            put(text(title, 11.5, C.muted2), 24, y, 400, 16)
+            let line = NSView()
+            line.wantsLayer = true
+            line.layer?.backgroundColor = C.line.cgColor
+            put(line, 24, y + 19, w - 48, 1)
+        }
+        func check(_ b: NSButton) {
+            b.font = NSFont.systemFont(ofSize: 12)
+            b.contentTintColor = C.muted
+        }
+
+        let head = text("设置", 17, C.text)
+        head.font = NSFont.systemFont(ofSize: 17, weight: .semibold)
+        put(head, 24, 18, 300, 24)
+
+        pathValue.font = NSFont.systemFont(ofSize: 11.5)
+        pathValue.textColor = C.muted2
+        pathValue.lineBreakMode = .byTruncatingMiddle
+        put(pathValue, 24, 50, w - 48, 16)
+
+        section("基本", 82)
+        put(text("机器名称", 12.5, C.muted), 24, 116, 96, 20)
+        styleField(nameField)
+        nameField.placeholderString = "其他设备看到的名字"
+        put(nameField, 128, 114, 300, 24)
+
+        put(text("监听端口", 12.5, C.muted), 24, 152, 96, 20)
+        styleField(portField)
+        put(portField, 128, 150, 90, 24)
+        put(text("1024–65535，改动后下次启动生效", 11.5, C.muted2), 226, 153, 330, 18)
+
+        section("接收", 190)
+        put(text("接收目录", 12.5, C.muted), 24, 220, 96, 20)
+        dirValue.font = NSFont.systemFont(ofSize: 12)
+        dirValue.textColor = C.text
+        dirValue.lineBreakMode = .byTruncatingMiddle
+        put(dirValue, 128, 222, 330, 18)
+        let pickBtn = NSButton(title: "选择…", target: self, action: #selector(pickDir))
+        pickBtn.bezelStyle = .rounded
+        pickBtn.controlSize = .small
+        pickBtn.font = NSFont.systemFont(ofSize: 11.5)
+        put(pickBtn, 466, 216, 76, 26)
+
+        check(autoRecv)
+        put(autoRecv, 128, 254, 400, 22)
+
+        put(text("确认超时", 12.5, C.muted), 24, 290, 96, 20)
+        styleField(timeoutField)
+        put(timeoutField, 128, 288, 70, 24)
+        put(text("秒，超时未回应视为拒绝", 11.5, C.muted2), 206, 291, 300, 18)
+
+        section("发现", 328)
+        check(autoDisc)
+        put(autoDisc, 128, 356, 440, 22)
+        put(text("组播地址", 12.5, C.muted), 24, 392, 96, 20)
+        styleField(multicastField)
+        put(multicastField, 128, 390, 190, 24)
+        put(text("主机:端口，默认 239.255.77.77:8777", 11.5, C.muted2), 326, 393, 320, 18)
+
+        section("网络代理", 430)
+        put(text("代理模式", 12.5, C.muted), 24, 462, 96, 20)
+        proxyMode.addItems(withTitles: ["不使用代理", "跟随系统", "自定义"])
+        proxyMode.font = NSFont.systemFont(ofSize: 12)
+        proxyMode.target = self
+        proxyMode.action = #selector(proxyModeChanged)
+        put(proxyMode, 128, 458, 150, 26)
+
+        put(text("代理地址", 12.5, C.muted), 24, 496, 96, 20)
+        styleField(proxyField)
+        proxyField.placeholderString = "http://127.0.0.1:7890"
+        put(proxyField, 128, 494, 320, 24)
+        put(text("支持 http / https / socks5 / socks5h", 11.5, C.muted2), 128, 522, 320, 18)
+
+        check(bypassLan)
+        put(bypassLan, 128, 546, 420, 22)
+
+        let note = text("设备发现走 UDP 组播，不受代理影响；代理只作用于发送方向。\n同网段、回环与 .local 主机名始终直连。", 11, C.muted2)
+        note.maximumNumberOfLines = 2
+        put(note, 128, 572, 460, 34)
+
+        let saveBtn = NSButton(title: "保存", target: self, action: #selector(saveSettings))
+        saveBtn.bezelStyle = .rounded
+        saveBtn.keyEquivalent = "\r"
+        put(saveBtn, w - 112, 616, 88, 30)
+
+        let cancelBtn = NSButton(title: "取消", target: self, action: #selector(closeWindow))
+        cancelBtn.bezelStyle = .rounded
+        cancelBtn.keyEquivalent = "\u{1b}"
+        put(cancelBtn, w - 208, 616, 88, 30)
+    }
+
+    func show() {
+        load()
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    @objc func closeWindow() { window.orderOut(nil) }
+
+    func load() {
+        guard let r = core.getJSON("/api/config") else { return }
+        let cfg = r["config"] as? [String: Any] ?? [:]
+        let eff = r["effective"] as? [String: Any] ?? [:]
+        nameField.stringValue = (cfg["name"] as? String) ?? (eff["name"] as? String) ?? ""
+        let port = (cfg["port"] as? NSNumber)?.intValue ?? 0
+        portField.stringValue = port > 0 ? "\(port)" : ""
+        chosenDir = cfg["save_dir"] as? String ?? ""
+        dirValue.stringValue = chosenDir.isEmpty ? "（默认下载目录）" : chosenDir
+        autoRecv.state = ((cfg["auto_accept"] as? NSNumber)?.boolValue ?? false) ? .on : .off
+        timeoutField.stringValue = "\((cfg["ask_timeout"] as? NSNumber)?.intValue ?? 120)"
+        autoDisc.state = ((cfg["auto_discover"] as? NSNumber)?.boolValue ?? true) ? .on : .off
+        multicastField.stringValue = cfg["multicast_addr"] as? String ?? "239.255.77.77:8777"
+        let p = cfg["proxy"] as? [String: Any] ?? [:]
+        let mode = p["mode"] as? String ?? "none"
+        proxyMode.selectItem(at: proxyModes.firstIndex(of: mode) ?? 0)
+        proxyField.stringValue = p["url"] as? String ?? ""
+        bypassLan.state = ((p["bypass_lan"] as? NSNumber)?.boolValue ?? true) ? .on : .off
+        let src = r["config_source"] as? String ?? "default"
+        let path = r["config_path"] as? String ?? ""
+        pathValue.stringValue = src == "file" ? "配置文件：\(path)" : "配置文件：\(path)（尚未创建，保存后生成）"
+        proxyModeChanged()
+    }
+
+    @objc func proxyModeChanged() {
+        let i = max(0, proxyMode.indexOfSelectedItem)
+        proxyField.isEnabled = proxyModes[min(i, proxyModes.count - 1)] == "custom"
+    }
+
+    @objc func pickDir() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.allowsMultipleSelection = false
+        panel.prompt = "选择"
+        if !chosenDir.isEmpty { panel.directoryURL = URL(fileURLWithPath: chosenDir) }
+        if panel.runModal() == .OK, let u = panel.url {
+            chosenDir = u.path
+            dirValue.stringValue = chosenDir
+        }
+    }
+
+    @objc func saveSettings() {
+        let oldPort = (core.getJSON("/api/config")?["port"] as? NSNumber)?.intValue ?? 0
+        var port = Int(portField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
+        if port == 0 { port = oldPort > 0 ? oldPort : 8778 }
+        if port < 1024 || port > 65535 {
+            alert("端口需要在 1024–65535 之间")
+            return
+        }
+        var timeout = Int(timeoutField.stringValue.trimmingCharacters(in: .whitespaces)) ?? 0
+        if timeout <= 0 { timeout = 120 }
+        if timeout > 3600 { timeout = 3600 }
+        let modeIdx = min(max(0, proxyMode.indexOfSelectedItem), proxyModes.count - 1)
+        let body: [String: Any] = [
+            "config": [
+                "name": nameField.stringValue.trimmingCharacters(in: .whitespaces),
+                "port": port,
+                "save_dir": chosenDir,
+                "auto_accept": autoRecv.state == .on,
+                "ask_timeout": timeout,
+                "auto_discover": autoDisc.state == .on,
+                "multicast_addr": multicastField.stringValue.trimmingCharacters(in: .whitespaces),
+                "proxy": [
+                    "mode": proxyModes[modeIdx],
+                    "url": proxyField.stringValue.trimmingCharacters(in: .whitespaces),
+                    "bypass_lan": bypassLan.state == .on
+                ]
+            ],
+            "save": true
+        ]
+        guard let res = core.postJSON("/api/config", body) else {
+            alert("保存失败：内核没有响应")
+            return
+        }
+        if let err = res["error"] as? String {
+            alert("保存失败：\(err)")
+            return
+        }
+        host?.refreshConfig()
+        window.orderOut(nil)
+        if port != oldPort {
+            alert("已保存。端口改为 \(port)，重启快鸽后生效。")
+        }
+    }
+
+    private func alert(_ msg: String) {
+        let a = NSAlert()
+        a.messageText = "快鸽设置"
+        a.informativeText = msg
+        a.addButton(withTitle: "好")
+        a.runModal()
+    }
 }
 
 // MARK: - 入口
