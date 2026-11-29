@@ -25,6 +25,9 @@ quickpigeon/assets/icon.png
 *.suo
 bin/
 obj/
+# Windows 界面构建产物（由 CI 或本地 csc 生成，不入库）
+quickpigeon/windows/qp-core.exe
+quickpigeon/windows/快鸽.exe
 
 # 编辑器
 .vscode/

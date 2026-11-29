@@ -1,5 +1,7 @@
 # 快鸽 QuickPigeon
 
+[![build](https://github.com/zwdjoin/filetrans/actions/workflows/build.yml/badge.svg)](https://github.com/zwdjoin/filetrans/actions/workflows/build.yml)
+
 局域网文件快传工具，只做两件事：**自动发现同网段设备**、**点对点互传文件和文件夹**。
 
 不经过服务器、不需要账号、不联网也能用。每个平台的产物都是**单个可执行文件或应用包**，**原生界面**，**零外部运行时依赖**。
@@ -13,10 +15,10 @@
 | 平台 | 界面 | 产物 | 状态 |
 | --- | --- | --- | --- |
 | macOS 11+ | Swift + AppKit（原生窗口） | `快鸽.app`（arm64 / intel） | ✅ 已实现、已实测 |
-| Windows 10/11 x64 | C# + .NET Framework WinForms（原生窗口） | `快鸽.exe` 单文件 | ✅ 已实现并运行验证（源码待补入仓库，见下） |
+| Windows 10/11 x64 | C# + .NET Framework WinForms（原生窗口） | `快鸽.exe` 单文件（内嵌内核） | ✅ 已实现、已实测（目录与续传已适配 v1.2.0） |
 | Linux | 命令行（`qp-core`） | 单文件静态二进制（amd64 / arm64） | ✅ 已实现、已实测 |
 
-> ⚠️ **Windows 界面源码（`quickpigeon/windows/Program.cs`）尚未入库**：它目前在另一台 Windows 机器上，该设备当前未连接。补齐后 CI 的 Windows 任务会自动生效。详见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
+三个平台的产物都在 CI 上自动构建，打 tag 时自动发布到 Release。
 
 ## 功能
 
@@ -40,7 +42,7 @@
 │   ├── transfer_upload.go   上传落盘（multipart / 原始流 / 分块）
 │   ├── cli.go               命令行子命令（ls / send / files）
 │   ├── macos/               macOS 界面：Swift + AppKit
-│   ├── windows/             Windows 界面：C# WinForms（待补）
+│   ├── windows/             Windows 界面：C# WinForms（单文件 Program.cs）
 │   ├── linux/               Linux 命令行版使用说明
 │   ├── assets/              图标
 │   └── web/                 旧版 Web 界面（历史遗留，勿再使用）

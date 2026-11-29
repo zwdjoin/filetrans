@@ -35,7 +35,7 @@
 | HTTP 路由、单实例、启动参数 | `quickpigeon/main.go` |
 | 命令行子命令（ls/send/files） | `quickpigeon/cli.go` |
 | macOS 界面 | `quickpigeon/macos/main.swift`；内核通信层 `quickpigeon/macos/core.swift` |
-| Windows 界面 | `quickpigeon/windows/Program.cs`（待补入仓库） |
+| Windows 界面 | `quickpigeon/windows/Program.cs`（单文件 C#，含内核通信 `Core` 与自检） |
 | 打包脚本 | `quickpigeon/build-macos.sh`、`build-linux.sh` |
 | 端到端测试 | `quickpigeon/tests/kernel-e2e.sh` |
 
@@ -56,6 +56,16 @@ QP_UI_CHECK=2 /tmp/QP     # 验证设备行可点击/可选中
 QP_UI_CHECK=3 /tmp/QP     # 验证目录发送端到端
 ```
 
+改了 Windows 界面的，在 Windows 上用 `csc` 编译后用环境变量自检（无需人工点击）：
+
+```powershell
+$env:QP_UI_CHECK="2"; $env:QP_CHECK_SRC="C:\path\to\dir"; $env:QP_CHECK_OUT="C:\path\to\out.txt"
+.\快鸽.exe                                  # 检查待发送队列的相对路径
+
+$env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续传端到端
+.\快鸽.exe
+```
+
 细节与前置清理步骤见 [开发与调试指南](docs/开发与调试指南.md)。
 
 ## 最容易踩的三个坑
@@ -72,4 +82,4 @@ QP_UI_CHECK=3 /tmp/QP     # 验证目录发送端到端
 
 ## 当前状态
 
-v1.2.0：macOS 与 Linux 已完成并实测；Windows 已可用但仍基于 v1.1.0 内核，其界面源码尚未入库。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
+v1.2.0：macOS、Windows、Linux 三端都已完成并实测，产物由 CI 自动构建。Windows 端已对齐 v1.2.0 内核（目录层级、断点续传、老版本自动回退）。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。

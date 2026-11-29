@@ -125,7 +125,7 @@ jobs:
           path: dist/*linux*.tar.gz
           if-no-files-found: error
 
-  # 5) Windows 原生应用（C# WinForms）。源码入库后自动启用。
+  # 5) Windows 原生应用（C# WinForms + 内嵌 Go 内核）
   windows:
     name: Windows 应用
     needs: test
@@ -159,18 +159,32 @@ jobs:
             /out:"$PWD\windows\快鸽.exe" "$PWD\windows\Program.cs"
           if (-not (Test-Path "windows\快鸽.exe")) { throw "编译失败" }
           Get-Item "windows\快鸽.exe" | Format-List Name,Length
+          # 冒烟：确认内嵌内核可执行
+          & "windows\qp-core.exe" -version
+      - name: 打包
+        if: steps.check.outputs.found == 'true'
+        working-directory: quickpigeon
+        shell: pwsh
+        run: |
+          $ver = (Select-String -Path main.go -Pattern 'Version = "([0-9]+\.[0-9]+\.[0-9]+)"').Matches[0].Groups[1].Value
+          $stage = "dist\quickpigeon-$ver-windows-x64"
+          New-Item -ItemType Directory -Force $stage | Out-Null
+          Copy-Item windows\快鸽.exe "$stage\快鸽.exe"
+          Copy-Item windows\使用说明.txt "$stage\使用说明.txt"
+          Compress-Archive -Path "$stage\*" -DestinationPath "dist\quickpigeon-$ver-windows-x64.zip" -Force
+          Get-Item "dist\quickpigeon-$ver-windows-x64.zip" | Format-List Name,Length
       - uses: actions/upload-artifact@v4
         if: steps.check.outputs.found == 'true'
         with:
           name: windows-app
-          path: quickpigeon/windows/快鸽.exe
+          path: quickpigeon/dist/*windows*.zip
           if-no-files-found: error
 
   # 6) 打 tag 时发布 Release，附上全部产物
   release:
     name: 发布 Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [ macos, linux ]
+    needs: [ macos, linux, windows ]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
