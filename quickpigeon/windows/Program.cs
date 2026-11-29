@@ -987,6 +987,9 @@ namespace QuickPigeon
         List<SendItem> queue = new List<SendItem>();
         bool sending;
         string lastOfferID;
+        // 同一时刻只处理一个接收请求：0 空闲，1 正在弹窗/处理中。
+        // 否则连续两次轮询各弹一个窗口，用户会看到叠在一起的确认框。
+        int offerBusy;
 
         Label labSelfName, labSelfAddr, labOnline, labTarget, labProgress;
         FlowLayoutPanel peerList, queueList, fileList;
@@ -1579,6 +1582,7 @@ namespace QuickPigeon
                 var m = ol[0];
                 string oid = Str(m, "offer_id");
                 if (string.IsNullOrEmpty(oid) || oid == lastOfferID) return;
+                if (System.Threading.Interlocked.CompareExchange(ref offerBusy, 1, 0) != 0) return;
                 lastOfferID = oid;
 
                 var off = new Offer
@@ -1598,6 +1602,12 @@ namespace QuickPigeon
         }
 
         void ShowOffer(Offer o)
+        {
+            try { ShowOfferCore(o); }
+            finally { System.Threading.Interlocked.Exchange(ref offerBusy, 0); }
+        }
+
+        void ShowOfferCore(Offer o)
         {
             // 默认保存位置取内核当前配置，用户可在确认前改成别的目录
             string defDir = "";
