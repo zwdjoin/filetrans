@@ -998,7 +998,7 @@ namespace QuickPigeon
             BackColor = T.Bg;
             ForeColor = T.Text;
             Font = T.F(9.2f, false);
-            ClientSize = new Size(T.P(500), T.P(596));
+            ClientSize = new Size(T.P(500), T.P(624));
             Text = "快鸽 · 设置";
             Build();
             Load += delegate { Reload(); };
@@ -1075,39 +1075,41 @@ namespace QuickPigeon
 
         void Build()
         {
-            var head = L("设置", 24, 16, 200, 12.6f, T.Text);
+            // 行距统一：分组标题 → 分隔线 → 首个控件 之间各留 8px，避免控件压线
+            var head = L("设置", 24, 14, 200, 12.6f, T.Text);
             head.Font = T.F(12.6f, true);
 
-            labPath = L("配置文件：—", 24, 44, 452, 8.4f, T.Muted2);
+            labPath = L("配置文件：—", 24, 42, 452, 8.4f, T.Muted2);
 
-            Section("基本", 74);
-            L("机器名称", 24, 86, 92, 9.2f, T.Muted);
-            txtName = TB(120, 82, 340, 24);
+            Section("基本", 72);
+            L("机器名称", 24, 103, 92, 9.2f, T.Muted);
+            txtName = TB(120, 100, 340, 24);
 
-            L("监听端口", 24, 118, 92, 9.2f, T.Muted);
-            txtPort = TB(120, 114, 90, 24);
-            L("1024–65535，改动后下次启动生效", 218, 117, 300, 8.4f, T.Muted2);
+            L("监听端口", 24, 137, 92, 9.2f, T.Muted);
+            txtPort = TB(120, 134, 90, 24);
+            L("1024－65535，改动后下次启动生效", 218, 137, 300, 8.4f, T.Muted2);
 
-            Section("接收", 154);
-            L("接收目录", 24, 166, 92, 9.2f, T.Muted);
-            labDir = L("（默认下载目录）", 120, 166, 240, 9.0f, T.Text);
-            Btn("选择…", 372, 160, 80, 26, PickDir, false);
-            chkAutoRecv = CK("自动接收，不再每次确认", 120, 194, 340);
-            L("确认超时", 24, 226, 92, 9.2f, T.Muted);
-            txtTimeout = TB(120, 222, 70, 24);
-            L("秒，超时未回应视为拒绝", 198, 225, 280, 8.4f, T.Muted2);
+            Section("接收", 172);
+            L("接收目录", 24, 203, 92, 9.2f, T.Muted);
+            labDir = L("（默认下载目录）", 120, 203, 240, 9.0f, T.Text);
+            Btn("选择…", 372, 197, 80, 26, PickDir, false);
 
-            Section("发现", 262);
-            chkAutoDisc = CK("自动发现局域网设备（关闭后只能手动添加）", 120, 274, 340);
-            L("组播地址", 24, 306, 92, 9.2f, T.Muted);
-            txtMulticast = TB(120, 302, 170, 24);
-            L("主机:端口，默认 239.255.77.77:8777", 298, 305, 260, 8.4f, T.Muted2);
+            chkAutoRecv = CK("自动接收，不再每次确认", 120, 233, 340);
+            L("确认超时", 24, 267, 92, 9.2f, T.Muted);
+            txtTimeout = TB(120, 264, 70, 24);
+            L("秒，超时未回应视为拒绝", 198, 267, 280, 8.4f, T.Muted2);
 
-            Section("网络代理", 342);
-            L("代理模式", 24, 354, 92, 9.2f, T.Muted);
+            Section("发现", 302);
+            chkAutoDisc = CK("自动发现局域网设备（关闭后只能手动添加）", 120, 330, 340);
+            L("组播地址", 24, 366, 92, 9.2f, T.Muted);
+            txtMulticast = TB(120, 363, 170, 24);
+            L("主机:端口，默认 239.255.77.77:8777", 298, 366, 260, 8.4f, T.Muted2);
+
+            Section("网络代理", 400);
+            L("代理模式", 24, 435, 92, 9.2f, T.Muted);
             cbProxy = new ComboBox
             {
-                Bounds = new Rectangle(T.P(120), T.P(350), T.P(150), T.P(24)),
+                Bounds = new Rectangle(T.P(120), T.P(430), T.P(150), T.P(28)),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 FlatStyle = FlatStyle.Flat,
                 BackColor = T.Panel2,
@@ -1119,16 +1121,16 @@ namespace QuickPigeon
             cbProxy.SelectedIndexChanged += delegate { ProxyEnabled(); };
             Controls.Add(cbProxy);
 
-            L("代理地址", 24, 386, 92, 9.2f, T.Muted);
-            txtProxy = TB(120, 382, 300, 24);
-            L("支持 http / https / socks5 / socks5h", 120, 410, 300, 8.4f, T.Muted2);
-            chkBypass = CK("局域网内地址始终直连（推荐）", 120, 436, 340);
+            L("代理地址", 24, 474, 92, 9.2f, T.Muted);
+            txtProxy = TB(120, 471, 300, 24);
+            L("支持 http / https / socks5 / socks5h", 120, 499, 300, 8.4f, T.Muted2);
+            chkBypass = CK("局域网内地址始终直连（推荐）", 120, 523, 340);
 
-            L("设备发现走 UDP 组播，不受代理影响；代理只作用于发送方向。", 120, 464, 400, 8.2f, T.Muted2);
-            L("同网段、回环与 .local 主机名始终直连。", 120, 482, 400, 8.2f, T.Muted2);
+            L("设备发现走 UDP 组播，不受代理影响；代理只作用于发送方向。", 120, 551, 400, 8.2f, T.Muted2);
+            L("同网段、回环与 .local 主机名始终直连。", 120, 568, 400, 8.2f, T.Muted2);
 
-            Btn("取消", 296, 536, 80, 30, delegate { Close(); }, false);
-            Btn("保存", 388, 536, 80, 30, Save, true);
+            Btn("取消", 296, 580, 80, 28, delegate { Close(); }, false);
+            Btn("保存", 388, 580, 80, 28, Save, true);
         }
 
         void ProxyEnabled()
@@ -2193,6 +2195,34 @@ namespace QuickPigeon
                         var hold = new System.Windows.Forms.Timer { Interval = 18000 };
                         hold.Tick += delegate { hold.Stop(); hold.Dispose(); Close(); };
                         hold.Start();
+                        return;
+                    }
+
+                    if (mode == "5")
+                    {
+                        // 打开设置窗口并停住，供截图与控件树核对
+                        var sf = new SettingsForm(core);
+                        sf.Show(this);
+                        Application.DoEvents();
+                        var sb2 = new System.Text.StringBuilder();
+                        Action<Control, int> walk2 = null;
+                        walk2 = delegate(Control c, int d)
+                        {
+                            string pad2 = new string(' ', d * 2);
+                            string tx = "";
+                            var lb = c as Label; if (lb != null) tx = " \"" + lb.Text + "\"";
+                            var tb = c as TextBox; if (tb != null) tx = " [" + tb.Text + "]";
+                            var cb = c as CheckBox; if (cb != null) tx = " <" + cb.Text + ">=" + cb.Checked;
+                            var co = c as ComboBox; if (co != null) tx = " {" + co.SelectedIndex + "}";
+                            var bt = c as Button; if (bt != null) tx = " (" + bt.Text + ")";
+                            sb2.AppendLine(pad2 + c.GetType().Name + " " + c.Bounds + tx);
+                            foreach (Control cc in c.Controls) walk2(cc, d + 1);
+                        };
+                        walk2(sf, 0);
+                        System.IO.File.WriteAllText(outFile, log.ToString() + "\r\n--- 设置窗口 ---\r\n" + sb2.ToString());
+                        var hold2 = new System.Windows.Forms.Timer { Interval = 20000 };
+                        hold2.Tick += delegate { hold2.Stop(); hold2.Dispose(); Close(); };
+                        hold2.Start();
                         return;
                     }
 
