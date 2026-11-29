@@ -5,7 +5,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-VERSION="${VERSION:-1.2.0}"
+VERSION="${VERSION:-1.2.1}"
 ROOT="$(pwd)"
 DIST="$ROOT/../dist"
 # 本地（macOS 自带 go 版本较旧时用自定义 SDK）与 CI 通用
@@ -36,7 +36,7 @@ build_arch() {
   cp assets/AppIcon.icns "$app/Contents/Resources/" 2>/dev/null || true
   chmod +x "$app/Contents/MacOS/QuickPigeon" "$app/Contents/Resources/qp-core"
 
-  cat > "$app/Contents/Info.plist" <<'PLIST'
+  cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -44,8 +44,8 @@ build_arch() {
     <key>CFBundleName</key><string>快鸽</string>
     <key>CFBundleDisplayName</key><string>快鸽</string>
     <key>CFBundleIdentifier</key><string>com.quickpigeon.app</string>
-    <key>CFBundleVersion</key><string>1.2.0</string>
-    <key>CFBundleShortVersionString</key><string>1.2.0</string>
+    <key>CFBundleVersion</key><string>${VERSION}</string>
+    <key>CFBundleShortVersionString</key><string>${VERSION}</string>
     <key>CFBundleExecutable</key><string>QuickPigeon</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>

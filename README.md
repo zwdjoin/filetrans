@@ -15,7 +15,7 @@
 | 平台 | 界面 | 产物 | 状态 |
 | --- | --- | --- | --- |
 | macOS 11+ | Swift + AppKit（原生窗口） | `快鸽.app`（arm64 / intel） | ✅ 已实现、已实测 |
-| Windows 10/11 x64 | C# + .NET Framework WinForms（原生窗口） | `快鸽.exe` 单文件（内嵌内核） | ✅ 已实现、已实测（目录与续传已适配 v1.2.0） |
+| Windows 10/11 x64 | C# + .NET Framework WinForms（原生窗口） | `快鸽.exe` 单文件（内嵌内核） | ✅ 已实现、已实测（目录与续传已适配 v1.2.x） |
 | Linux | 命令行（`qp-core`） | 单文件静态二进制（amd64 / arm64） | ✅ 已实现、已实测 |
 
 三个平台的产物都在 CI 上自动构建，打 tag 时自动发布到 Release。
@@ -75,7 +75,7 @@ cd quickpigeon
 ./build-linux.sh     # → dist/quickpigeon-<ver>-linux-{amd64,arm64}.tar.gz
 ```
 
-推送 tag（`v1.2.0`）会自动触发 GitHub Actions 构建并发布 Release。
+推送 tag（如 `v1.2.1`）会自动触发 GitHub Actions 构建并发布 Release。
 
 ## 文档
 

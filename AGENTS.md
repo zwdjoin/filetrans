@@ -70,7 +70,7 @@ $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续�
 
 ## 最容易踩的三个坑
 
-1. **macOS 设备行点不中**：行内的 `NSTextField` 会截获鼠标事件。`PeerRow.hitTest` 必须返回 `self`，不要删。
+1. **macOS 设备行点不中**：两个原因叠加。① 行内的 `NSTextField` 会截获鼠标事件，`PeerRow.hitTest` 必须返回 `self`；② `NSScrollView` 的 `documentView` 必须有高度约束（`height >= clipView.height` + `bottom == 内容底部`），否则它是 0 高度：行照样画出来（AppKit 不裁剪子视图），但点击落在边界外被丢弃。改完用 `QP_UI_CHECK=2`（真实 NSEvent 分发）和 `=5`（CGEvent 真实系统点击）验证，别只调 `onClick()`。
 2. **发目录丢层级**：macOS 的 `/tmp` 是 `/private/tmp` 的软链，算相对路径要同时匹配 `parent` 与 `resolvingSymlinksInPath()` 的结果。
 3. **断点续传变成"假完整"**：服务端 `saveStream` 必须做 `start+n == Expected` 校验，且 `chunked && !final` 时提前返回、不改名。
 
@@ -82,4 +82,4 @@ $env:QP_UI_CHECK="3"; $env:QP_CHECK_TARGET="127.0.0.1:8901"   # 发目录 + 续�
 
 ## 当前状态
 
-v1.2.0：macOS、Windows、Linux 三端都已完成并实测，产物由 CI 自动构建。Windows 端已对齐 v1.2.0 内核（目录层级、断点续传、老版本自动回退）。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。
+v1.2.1：macOS、Windows、Linux 三端都已完成并实测，产物由 CI 自动构建。v1.2.1 修掉 macOS「设备行看得见但点不中」的真根因（滚动文档视图高度为 0），并把自检改成走真实事件分发。待办见 [docs/待办与已知问题.md](docs/待办与已知问题.md)。

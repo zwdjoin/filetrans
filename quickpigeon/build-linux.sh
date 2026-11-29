@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 export COPYFILE_DISABLE=1
 
-VERSION="${VERSION:-1.2.0}"
+VERSION="${VERSION:-1.2.1}"
 DIST="$(pwd)/../dist"
 # 本地（macOS 自带 go 版本较旧时用自定义 SDK）与 CI 通用
 if [ -d "/Users/zwd/go-sdk/bin" ]; then export PATH="/Users/zwd/go-sdk/bin:$PATH"; fi

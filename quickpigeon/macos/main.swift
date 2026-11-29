@@ -158,6 +158,9 @@ final class MainController: NSObject, NSWindowDelegate {
         if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "3" {
             DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) { self.selfCheckSend() }
         }
+        if ProcessInfo.processInfo.environment["QP_UI_CHECK"] == "5" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 10.0) { self.selfCheckRealClick() }
+        }
 
         let name = Host.current().localizedName ?? "我的 Mac"
         if core.boot(displayName: name) {
@@ -176,8 +179,9 @@ final class MainController: NSObject, NSWindowDelegate {
     func selfCheckSend() {
         var lines: [String] = []
         lines.append("发现设备数: \(peers.count)")
-        guard let p = selected ?? peers.first else {
-            lines.append("没有可用设备")
+        // 只发本机测试接收端，避免把测试数据发到用户的真实设备上
+        guard let p = peers.first(where: { $0.name.contains("测试接收端") }) else {
+            lines.append("没有找到测试接收端（名字含「测试接收端」），自检跳过")
             try? lines.joined(separator: "\n").write(toFile: "/tmp/qp-ui-send.txt", atomically: true, encoding: .utf8)
             NSApp.terminate(nil)
             return
@@ -199,27 +203,124 @@ final class MainController: NSObject, NSWindowDelegate {
     }
 
     /// 布局自检：把窗口内各视图的实际位置写入 /tmp/qp-layout.txt
-    /// 自检：模拟点击第一台设备，确认事件链路可用
+    /// 自检：从窗口顶层做完整 hitTest，并用真实 NSEvent 点击设备行确认事件链路可用。
+    /// 注意：以前这里直接调 onClick()，绕过了 hitTest/mouseDown，曾导致「自检通过但实际点不动」。
     func selfCheckHit() {
         var lines: [String] = []
         let rows = peerStack.arrangedSubviews.compactMap { $0 as? PeerRow }
         lines.append("PeerRow 数量: \(rows.count)")
-        if let first = rows.first {
-            let mid = NSPoint(x: first.bounds.midX, y: first.bounds.midY)
-            let inSuper = first.convert(mid, to: first.superview)
-            let hit = first.superview?.hitTest(inSuper)
-            lines.append("hitTest 命中: \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
-            lines.append("命中是否为该行: \(hit === first)")
-            // 模拟真实点击两次，确认能在选中/取消之间切换
-            first.onClick?()
-            lines.append("第 1 次点击后 selected: \(selected?.name ?? "nil")")
-            first.onClick?()
-            lines.append("第 2 次点击后 selected: \(selected?.name ?? "nil")")
+        if let first = rows.first, let root = window.contentView {
+            // 关键回归项：documentView 高度为 0 时行会被绘制但收不到点击
+            if let clip = peerStack.enclosingScrollView?.contentView, let doc = clip.documentView {
+                lines.append("文档视图高度: \(doc.frame.height) (必须 > 0)")
+            }
+            // 从 contentView 的父视图（NSThemeFrame）做顶层 hitTest，坐标要传它自己的坐标系
+            let centerInRoot = first.convert(NSPoint(x: first.bounds.midX, y: first.bounds.midY), to: root)
+            let inTheme = root.superview?.convert(centerInRoot, from: root) ?? centerInRoot
+            let hit = root.superview?.hitTest(inTheme)
+            var chain: [String] = []
+            var cur: NSView? = hit
+            while let c = cur { chain.append(String(describing: type(of: c))); cur = c.superview }
+            lines.append("顶层 hitTest 命中: \(hit.map { String(describing: type(of: $0)) } ?? "nil")")
+            lines.append("命中链路含 PeerRow: \(chain.contains("PeerRow"))")
+
+            // 用真实事件点击，而不是直接调闭包
+            selected = nil
+            renderPeers()
+            updateSendState()
+            root.layoutSubtreeIfNeeded()
+            let fresh = peerStack.arrangedSubviews.compactMap { $0 as? PeerRow }.first
+            let centerWin = (fresh ?? first).convert(NSPoint(x: (fresh ?? first).bounds.midX, y: (fresh ?? first).bounds.midY), to: nil)
+            if let ev = NSEvent.mouseEvent(with: .leftMouseDown, location: centerWin,
+                                           modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: window.windowNumber, context: nil,
+                                           eventNumber: 1, clickCount: 1, pressure: 1) {
+                window.sendEvent(ev)
+            }
+            lines.append("真实事件点击后 selected: \(selected?.name ?? "nil")")
             lines.append("发送按钮可用: \(sendButton.isEnabled)")
             lines.append("目标文案: \(targetLabel.stringValue)")
         }
         try? lines.joined(separator: "\n").write(toFile: "/tmp/qp-hit.txt", atomically: true, encoding: .utf8)
         NSApp.terminate(nil)
+    }
+
+    /// 真实点击自检：用 NSEvent 走 window.sendEvent 的完整分发链（hitTest → mouseDown），
+    /// 再用 CGEvent 发一次真正的系统鼠标点击，两层都记下来。之前的 =2 是直接调 onClick，绕过了事件分发。
+    func selfCheckRealClick() {
+        var lines: [String] = []
+        let rows = peerStack.arrangedSubviews.compactMap { $0 as? PeerRow }
+        lines.append("PeerRow 数量: \(rows.count)")
+        guard let row = rows.first else {
+            lines.append("没有可点的行")
+            try? lines.joined(separator: "\n").write(toFile: "/tmp/qp-realclick.txt", atomically: true, encoding: .utf8)
+            NSApp.terminate(nil)
+            return
+        }
+        lines.append("行 frame(窗口内): \(row.convert(row.bounds, to: nil))")
+        lines.append("初始 selected: \(selected?.name ?? "nil")")
+        // 放一个文件在队列里，模拟用户真实场景（有文件待发但设备未选）
+        try? "realclick".write(toFile: "/tmp/qp-realclick-src.txt", atomically: true, encoding: .utf8)
+        enqueue([URL(fileURLWithPath: "/tmp/qp-realclick-src.txt")])
+        selected = nil
+        renderPeers()
+        updateSendState()
+        lines.append("入队后(未选设备) 队列: \(queue.count), 发送按钮可用: \(sendButton.isEnabled)")
+
+        // 回归项：滚动文档视图必须有高度，否则行被绘制但收不到点击（1.2.0 的真实 bug）
+        if let clip = peerStack.enclosingScrollView?.contentView, let doc = clip.documentView {
+            lines.append("文档视图高度: \(doc.frame.height) (必须 > 0)")
+        }
+
+        // ---- 第 1 层：window.sendEvent 完整分发（点第 2 行，期望 selected 切到它）----
+        let target = rows.count >= 2 ? rows[1] : rows[0]
+        lines.append("第 1 层目标行: \(target.peer.name)")
+        let centerWin = target.convert(NSPoint(x: target.bounds.midX, y: target.bounds.midY), to: nil)
+        if let ev = NSEvent.mouseEvent(with: .leftMouseDown, location: centerWin,
+                                       modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                       windowNumber: window.windowNumber, context: nil,
+                                       eventNumber: 1, clickCount: 1, pressure: 1) {
+            window.sendEvent(ev)
+            lines.append("sendEvent 后 selected: \(selected?.name ?? "nil")")
+        } else {
+            lines.append("构造 NSEvent 失败")
+        }
+
+        // 复原，避免影响下一层判断
+        selected = nil
+        renderPeers()
+        updateSendState()
+
+        // ---- 第 2 层：真实系统鼠标点击（CGEvent）----
+        // 必须让 runloop 跑一轮完成布局，否则新行的 bounds 还是 0，落点会算错
+        window.level = .floating          // 置顶，避免被其他窗口挡住
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+            self.window.contentView?.layoutSubtreeIfNeeded()
+            let rows2 = self.peerStack.arrangedSubviews.compactMap { $0 as? PeerRow }
+            let target2 = rows2.count >= 2 ? rows2[1] : rows2[0]
+            lines.append("第 2 层目标行: \(target2.peer.name) bounds: \(target2.bounds)")
+            let screenRect = self.window.convertToScreen(target2.convert(target2.bounds, to: nil))
+            let primary = NSScreen.screens.first
+            let pt = CGPoint(x: screenRect.midX, y: (primary?.frame.maxY ?? 0) - screenRect.midY)
+            lines.append("CGEvent 落点: \(pt)")
+            let src = CGEventSource(stateID: .hidSystemState)
+            CGEvent(mouseEventSource: src, mouseType: .mouseMoved, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                CGEvent(mouseEventSource: src, mouseType: .leftMouseDown, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
+                CGEvent(mouseEventSource: src, mouseType: .leftMouseUp, mouseCursorPosition: pt, mouseButton: .left)?.post(tap: .cghidEventTap)
+
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                    lines.append("CGEvent 真实点击后 selected: \(self.selected?.name ?? "nil")")
+                    lines.append("发送按钮可用: \(self.sendButton.isEnabled)")
+                    lines.append("目标文案: \(self.targetLabel.stringValue)")
+                    lines.append("AXIsProcessTrusted: \(AXIsProcessTrusted())")
+                    try? lines.joined(separator: "\n").write(toFile: "/tmp/qp-realclick.txt", atomically: true, encoding: .utf8)
+                    NSApp.terminate(nil)
+                }
+            }
+        }
     }
 
     func dumpLayout() {        guard let root = window.contentView else { return }
@@ -450,9 +551,12 @@ final class MainController: NSObject, NSWindowDelegate {
             peerClip.leadingAnchor.constraint(equalTo: peerScroll.contentView.leadingAnchor),
             peerClip.trailingAnchor.constraint(equalTo: peerScroll.contentView.trailingAnchor),
             peerClip.topAnchor.constraint(equalTo: peerScroll.contentView.topAnchor),
+            // documentView 必须有高度，否则它 bounds 为 0，行虽被绘制却收不到点击
+            peerClip.heightAnchor.constraint(greaterThanOrEqualTo: peerScroll.contentView.heightAnchor),
             peerStack.leadingAnchor.constraint(equalTo: peerClip.leadingAnchor),
             peerStack.trailingAnchor.constraint(equalTo: peerClip.trailingAnchor),
             peerStack.topAnchor.constraint(equalTo: peerClip.topAnchor, constant: 2),
+            peerClip.bottomAnchor.constraint(equalTo: peerStack.bottomAnchor, constant: 4),
 
             addBtn.leadingAnchor.constraint(equalTo: sidebar.leadingAnchor, constant: 10),
             addBtn.trailingAnchor.constraint(equalTo: sidebar.trailingAnchor, constant: -10),
@@ -511,9 +615,11 @@ final class MainController: NSObject, NSWindowDelegate {
             fileClip.leadingAnchor.constraint(equalTo: fileScroll.contentView.leadingAnchor),
             fileClip.trailingAnchor.constraint(equalTo: fileScroll.contentView.trailingAnchor),
             fileClip.topAnchor.constraint(equalTo: fileScroll.contentView.topAnchor),
+            fileClip.heightAnchor.constraint(greaterThanOrEqualTo: fileScroll.contentView.heightAnchor),
             fileStack.leadingAnchor.constraint(equalTo: fileClip.leadingAnchor, constant: 8),
             fileStack.trailingAnchor.constraint(equalTo: fileClip.trailingAnchor, constant: -8),
             fileStack.topAnchor.constraint(equalTo: fileClip.topAnchor, constant: 2),
+            fileClip.bottomAnchor.constraint(equalTo: fileStack.bottomAnchor, constant: 4),
         ])
 
         return root
