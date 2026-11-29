@@ -975,6 +975,281 @@ namespace QuickPigeon
             }
         }
     }
+    // ==================== 设置窗口 ====================
+
+    class SettingsForm : Form
+    {
+        readonly Core core;
+        TextBox txtName, txtPort, txtTimeout, txtMulticast, txtProxy;
+        Label labDir, labPath;
+        CheckBox chkAutoRecv, chkAutoDisc, chkBypass;
+        ComboBox cbProxy;
+        string dir = "";
+
+        public SettingsForm(Core core)
+        {
+            this.core = core;
+            AutoScaleMode = AutoScaleMode.None;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            StartPosition = FormStartPosition.CenterParent;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            BackColor = T.Bg;
+            ForeColor = T.Text;
+            Font = T.F(9.2f, false);
+            ClientSize = new Size(T.P(500), T.P(596));
+            Text = "快鸽 · 设置";
+            Build();
+            Load += delegate { Reload(); };
+        }
+
+        /// 绝对定位的小工具：逻辑坐标统一走 T.P 缩放
+        Label L(string s2, int x, int y, int w, float size, Color c)
+        {
+            var l = new Label
+            {
+                Text = s2,
+                ForeColor = c,
+                BackColor = Color.Transparent,
+                Font = T.F(size, false),
+                Bounds = new Rectangle(T.P(x), T.P(y), T.P(w), T.P(20)),
+                AutoSize = false
+            };
+            Controls.Add(l);
+            return l;
+        }
+
+        TextBox TB(int x, int y, int w, int h)
+        {
+            var t = new TextBox
+            {
+                Bounds = new Rectangle(T.P(x), T.P(y), T.P(w), T.P(h)),
+                BackColor = T.Panel2,
+                ForeColor = T.Text,
+                BorderStyle = BorderStyle.FixedSingle,
+                Font = T.F(9.2f, false)
+            };
+            Controls.Add(t);
+            return t;
+        }
+
+        CheckBox CK(string text, int x, int y, int w)
+        {
+            var c = new CheckBox
+            {
+                Text = text,
+                ForeColor = T.Muted,
+                BackColor = Color.Transparent,
+                Font = T.F(8.9f, false),
+                Bounds = new Rectangle(T.P(x), T.P(y), T.P(w), T.P(22)),
+                AutoSize = false
+            };
+            Controls.Add(c);
+            return c;
+        }
+
+        Button Btn(string text, int x, int y, int w, int h, EventHandler h2, bool primary)
+        {
+            var b = new Button
+            {
+                Text = text,
+                Bounds = new Rectangle(T.P(x), T.P(y), T.P(w), T.P(h)),
+                FlatStyle = FlatStyle.Flat,
+                BackColor = primary ? T.Accent : T.Panel2,
+                ForeColor = primary ? Color.White : T.Text,
+                Font = T.F(9.2f, false)
+            };
+            b.FlatAppearance.BorderSize = 0;
+            b.Click += h2;
+            Controls.Add(b);
+            return b;
+        }
+
+        void Section(string title, int y)
+        {
+            L(title, 24, y, 200, 8.6f, T.Muted2);
+            var line = new Panel { BackColor = T.Line, Bounds = new Rectangle(T.P(24), T.P(y + 20), T.P(452), T.P(1)) };
+            Controls.Add(line);
+        }
+
+        void Build()
+        {
+            var head = L("设置", 24, 16, 200, 12.6f, T.Text);
+            head.Font = T.F(12.6f, true);
+
+            labPath = L("配置文件：—", 24, 44, 452, 8.4f, T.Muted2);
+
+            Section("基本", 74);
+            L("机器名称", 24, 86, 92, 9.2f, T.Muted);
+            txtName = TB(120, 82, 340, 24);
+
+            L("监听端口", 24, 118, 92, 9.2f, T.Muted);
+            txtPort = TB(120, 114, 90, 24);
+            L("1024–65535，改动后下次启动生效", 218, 117, 300, 8.4f, T.Muted2);
+
+            Section("接收", 154);
+            L("接收目录", 24, 166, 92, 9.2f, T.Muted);
+            labDir = L("（默认下载目录）", 120, 166, 240, 9.0f, T.Text);
+            Btn("选择…", 372, 160, 80, 26, PickDir, false);
+            chkAutoRecv = CK("自动接收，不再每次确认", 120, 194, 340);
+            L("确认超时", 24, 226, 92, 9.2f, T.Muted);
+            txtTimeout = TB(120, 222, 70, 24);
+            L("秒，超时未回应视为拒绝", 198, 225, 280, 8.4f, T.Muted2);
+
+            Section("发现", 262);
+            chkAutoDisc = CK("自动发现局域网设备（关闭后只能手动添加）", 120, 274, 340);
+            L("组播地址", 24, 306, 92, 9.2f, T.Muted);
+            txtMulticast = TB(120, 302, 170, 24);
+            L("主机:端口，默认 239.255.77.77:8777", 298, 305, 260, 8.4f, T.Muted2);
+
+            Section("网络代理", 342);
+            L("代理模式", 24, 354, 92, 9.2f, T.Muted);
+            cbProxy = new ComboBox
+            {
+                Bounds = new Rectangle(T.P(120), T.P(350), T.P(150), T.P(24)),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
+                BackColor = T.Panel2,
+                ForeColor = T.Text,
+                Font = T.F(9.2f, false)
+            };
+            cbProxy.Items.AddRange(new object[] { "不使用代理", "跟随系统", "自定义" });
+            cbProxy.SelectedIndex = 0;
+            cbProxy.SelectedIndexChanged += delegate { ProxyEnabled(); };
+            Controls.Add(cbProxy);
+
+            L("代理地址", 24, 386, 92, 9.2f, T.Muted);
+            txtProxy = TB(120, 382, 300, 24);
+            L("支持 http / https / socks5 / socks5h", 120, 410, 300, 8.4f, T.Muted2);
+            chkBypass = CK("局域网内地址始终直连（推荐）", 120, 436, 340);
+
+            L("设备发现走 UDP 组播，不受代理影响；代理只作用于发送方向。", 120, 464, 400, 8.2f, T.Muted2);
+            L("同网段、回环与 .local 主机名始终直连。", 120, 482, 400, 8.2f, T.Muted2);
+
+            Btn("取消", 296, 536, 80, 30, delegate { Close(); }, false);
+            Btn("保存", 388, 536, 80, 30, Save, true);
+        }
+
+        void ProxyEnabled()
+        {
+            txtProxy.ReadOnly = cbProxy.SelectedIndex != 2;
+            txtProxy.ForeColor = cbProxy.SelectedIndex == 2 ? T.Text : T.Muted2;
+        }
+
+        static Dictionary<string, object> Obj(Dictionary<string, object> d, string k)
+        {
+            if (d == null || !d.ContainsKey(k)) return null;
+            return d[k] as Dictionary<string, object>;
+        }
+
+        static string S(Dictionary<string, object> d, string k, string def)
+        {
+            if (d == null || !d.ContainsKey(k) || d[k] == null) return def;
+            return d[k].ToString();
+        }
+
+        static bool B(Dictionary<string, object> d, string k, bool def)
+        {
+            if (d == null || !d.ContainsKey(k) || d[k] == null) return def;
+            try { return Convert.ToBoolean(d[k]); } catch { return def; }
+        }
+
+        static int I(Dictionary<string, object> d, string k, int def)
+        {
+            if (d == null || !d.ContainsKey(k) || d[k] == null) return def;
+            try { return Convert.ToInt32(d[k]); } catch { return def; }
+        }
+
+        void Reload()
+        {
+            var r = core.Get("/api/config");
+            if (r == null) return;
+            var cfg = Obj(r, "config") ?? new Dictionary<string, object>();
+            var eff = Obj(r, "effective") ?? new Dictionary<string, object>();
+
+            string nm = S(cfg, "name", "");
+            txtName.Text = nm != "" ? nm : S(eff, "name", "");
+            txtPort.Text = I(cfg, "port", 8778).ToString();
+            dir = S(cfg, "save_dir", "");
+            labDir.Text = dir == "" ? "（默认下载目录）" : dir;
+            chkAutoRecv.Checked = B(cfg, "auto_accept", false);
+            txtTimeout.Text = I(cfg, "ask_timeout", 120).ToString();
+            chkAutoDisc.Checked = B(cfg, "auto_discover", true);
+            txtMulticast.Text = S(cfg, "multicast_addr", "239.255.77.77:8777");
+
+            var px = Obj(cfg, "proxy");
+            string mode = S(px, "mode", "none");
+            cbProxy.SelectedIndex = mode == "system" ? 1 : (mode == "custom" ? 2 : 0);
+            txtProxy.Text = S(px, "url", "");
+            chkBypass.Checked = B(px, "bypass_lan", true);
+
+            string src = S(r, "config_source", "default");
+            labPath.Text = "配置文件：" + S(r, "config_path", "") + (src == "file" ? "" : "（尚未创建，保存后生成）");
+            ProxyEnabled();
+        }
+
+        void PickDir(object s2, EventArgs e)
+        {
+            using (var d = new FolderBrowserDialog())
+            {
+                d.Description = "选择接收到的文件保存到哪个目录";
+                if (dir != "" && Directory.Exists(dir)) d.SelectedPath = dir;
+                if (d.ShowDialog(this) == DialogResult.OK)
+                {
+                    dir = d.SelectedPath;
+                    labDir.Text = dir;
+                }
+            }
+        }
+
+        void Save(object s2, EventArgs e)
+        {
+            int port, timeout;
+            if (!int.TryParse(txtPort.Text.Trim(), out port) || port < 1024 || port > 65535)
+            {
+                MessageBox.Show(this, "端口需要在 1024–65535 之间", "快鸽设置");
+                return;
+            }
+            if (!int.TryParse(txtTimeout.Text.Trim(), out timeout) || timeout <= 0) timeout = 120;
+            if (timeout > 3600) timeout = 3600;
+
+            string[] modes = { "none", "system", "custom" };
+            var cfg = new Dictionary<string, object>();
+            cfg["name"] = txtName.Text.Trim();
+            cfg["port"] = port;
+            cfg["save_dir"] = dir;
+            cfg["auto_accept"] = chkAutoRecv.Checked;
+            cfg["ask_timeout"] = timeout;
+            cfg["auto_discover"] = chkAutoDisc.Checked;
+            cfg["multicast_addr"] = txtMulticast.Text.Trim();
+            var px = new Dictionary<string, object>();
+            px["mode"] = modes[Math.Max(0, Math.Min(2, cbProxy.SelectedIndex))];
+            px["url"] = txtProxy.Text.Trim();
+            px["bypass_lan"] = chkBypass.Checked;
+            cfg["proxy"] = px;
+
+            var body = new Dictionary<string, object>();
+            body["config"] = cfg;
+            body["save"] = true;
+
+            var res = Task.Run(delegate { return core.Post("/api/config", body, 10); }).Result;
+            if (res == null)
+            {
+                MessageBox.Show(this, "保存失败：内核没有响应", "快鸽设置");
+                return;
+            }
+            string err = S(res, "error", "");
+            if (err != "")
+            {
+                MessageBox.Show(this, "保存失败：" + err, "快鸽设置");
+                return;
+            }
+            DialogResult = DialogResult.OK;
+            Close();
+        }
+    }
+
     class MainForm : Form
     {
         readonly Core core = new Core();
@@ -994,7 +1269,7 @@ namespace QuickPigeon
         Label labSelfName, labSelfAddr, labOnline, labTarget, labProgress;
         FlowLayoutPanel peerList, queueList, fileList;
         DropZone drop;
-        FlatBtn btnSend, btnQuit;
+        FlatBtn btnSend, btnQuit, btnSettings;
         Panel barTrack, barFill;
         CheckBox chkAuto;
         Label labEmpty;
@@ -1054,6 +1329,26 @@ namespace QuickPigeon
 
             title = MkLabel("快鸽", 13.5f, true, T.Text);
             sub = MkLabel("局域网文件快传", 8.9f, false, T.Muted2);
+
+            btnSettings = new FlatBtn
+            {
+                Text = "",
+                BackColor = Color.Transparent,
+                ForeColor = T.Muted2,
+                Font = T.Icon(12f),
+                TabStop = false
+            };
+            btnSettings.Click += delegate { OpenSettings(); };
+            var sp = new Label
+            {
+                Text = "\uE713",
+                Font = T.Icon(11f),
+                ForeColor = T.Muted2,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Dock = DockStyle.Fill
+            };
+            btnSettings.Controls.Add(sp);
 
             btnQuit = new FlatBtn
             {
@@ -1275,7 +1570,9 @@ namespace QuickPigeon
             int w = ClientSize.Width;
             int x = w - (int)(Pad * sc) - (int)(34 * sc);
             btnQuit.SetBounds(x, (int)(15 * sc), (int)(34 * sc), (int)(34 * sc));
-            x -= (int)(14 * sc);
+            x -= (int)(40 * sc);
+            btnSettings.SetBounds(x, (int)(15 * sc), (int)(34 * sc), (int)(34 * sc));
+            x -= (int)(8 * sc);
             labOnline.SetBounds(x - (int)(96 * sc), (int)(22 * sc), (int)(96 * sc), (int)(24 * sc));
             x -= (int)(104 * sc);
             labSelfAddr.SetBounds(x - (int)(180 * sc), (int)(22 * sc), (int)(180 * sc), (int)(24 * sc));
@@ -1556,6 +1853,16 @@ namespace QuickPigeon
                 }
             }
             fileList.ResumeLayout();
+        }
+
+        void OpenSettings()
+        {
+            using (var f = new SettingsForm(core))
+            {
+                f.ShowDialog(this);
+            }
+            RefreshConfig();
+            RefreshFiles();
         }
 
         void RefreshConfig()
