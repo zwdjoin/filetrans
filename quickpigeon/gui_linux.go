@@ -554,9 +554,9 @@ func drawTopBar(w int) {
 
 	addr := ui.meAddr
 	aw := measure(addr, 12, false)
-	text(w-72-aw, 39, addr, 12, false, cMuted)
+	text(w-116-aw, 39, addr, 12, false, cMuted)
 	nw := measure(ui.meName, 12, false)
-	text(w-72-aw-16-nw, 39, ui.meName, 12, false, cText)
+	text(w-116-aw-16-nw, 39, ui.meName, 12, false, cText)
 
 	q := gRect{X: w - 52, Y: 16, W: 32, H: 32}
 	ui.btn.quit.r = q
@@ -955,9 +955,9 @@ func render() {
 func iconGear(cx, cy int, col, bg uint) {
 	offs := [8][2]int{{0, -8}, {6, -6}, {8, 0}, {6, 6}, {0, 8}, {-6, 6}, {-8, 0}, {-6, -6}}
 	for _, o := range offs {
-		roundRect(cx+o[0]-2, cy+o[1]-2, 5, 5, 1, col)
+		roundRect(cx+o[0]-1, cy+o[1]-1, 4, 4, 1, col)
 	}
-	disc(cx, cy, 8, col)
+	disc(cx, cy, 9, col)
 	disc(cx, cy, 4, bg)
 }
 
@@ -1915,7 +1915,8 @@ func launchCore() (*exec.Cmd, error) {
 	_ = os.MkdirAll(cfg, 0o755)
 	guiInstancePath = filepath.Join(cfg, "gui-instance.json")
 	_ = os.Remove(guiInstancePath)
-	cmd := exec.Command(bin, "-port", "8190", "-instance", guiInstancePath, "-no-open", "-parent-pid", strconv.Itoa(os.Getpid()))
+	// 不再写死端口：交给内核按配置文件/默认值决定，被占用时内核自己往后找
+	cmd := exec.Command(bin, "-instance", guiInstancePath, "-no-open", "-parent-pid", strconv.Itoa(os.Getpid()))
 	cmd.Stdout = nil
 	cmd.Stderr = nil
 	if err := cmd.Start(); err != nil {
