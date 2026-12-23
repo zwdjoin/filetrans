@@ -16,7 +16,7 @@
 | --- | --- | --- | --- |
 | macOS 11+ | Swift + AppKit（原生窗口） | `快鸽.app`（arm64 / intel） | ✅ 已实现、已实测 |
 | Windows 10/11 x64 | C# + .NET Framework WinForms（原生窗口） | `快鸽.exe` 单文件（内嵌内核） | ✅ 已实现、已实测（目录与续传已适配 v1.2.x） |
-| Linux | 命令行（`qp-core`） | 单文件静态二进制（amd64 / arm64） | ✅ 已实现、已实测 |
+| Linux  | Go/cgo + X11/Xft 原生窗口；同时提供 CLI（`qp`） | 单文件 GUI/CLI 包（amd64；内核支持 amd64 / arm64） | ✅ 已实现；GUI 依赖系统 X11/Xft |
 
 三个平台的产物都在 CI 上自动构建，打 tag 时自动发布到 Release。
 
@@ -79,6 +79,7 @@ cd quickpigeon
 
 ## 文档
 
+- [docs/项目愿景与路线图.md](docs/项目愿景与路线图.md) — 产品愿景、目标、总体架构、需求优先级与版本路线图
 - [docs/需求说明.md](docs/需求说明.md) — 要做什么、不要做什么、验收标准
 - [docs/设计文档.md](docs/设计文档.md) — 架构、协议、落盘算法、关键决策
 - [docs/开发与调试指南.md](docs/开发与调试指南.md) — 怎么改、怎么测、有哪些坑
