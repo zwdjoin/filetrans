@@ -1,0 +1,4 @@
+HEAD=691ac8929219d1f75fa471fdcd3eb948d21be7a8
+COMMAND=CGO_ENABLED=1 go test -race -vet=off -overlay=/tmp/filetrans-race-overlay.json ./...
+ok  	quickpigeon	(cached)
+EXIT=0
