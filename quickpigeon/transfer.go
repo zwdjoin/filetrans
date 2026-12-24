@@ -197,11 +197,7 @@ func (o *Offer) decide(st string) bool {
 	return true
 }
 
-func (a *App) addOffer(o *Offer) bool {
-	a.offersMu.Lock()
-	defer a.offersMu.Unlock()
-	// 顺手清理 10 分钟前的
-	now := time.Now()
+func (a *App) cleanupOffersLocked(now time.Time) {
 	for id, x := range a.offers {
 		if now.Sub(time.Unix(x.Created, 0)) > 10*time.Minute {
 			delete(a.offers, id)
@@ -210,7 +206,13 @@ func (a *App) addOffer(o *Offer) bool {
 	if a.offers == nil {
 		a.offers = make(map[string]*Offer)
 	}
-	if len(a.offers) >= maxOfferRecords {
+}
+
+func (a *App) reserveOfferSlot() bool {
+	a.offersMu.Lock()
+	defer a.offersMu.Unlock()
+	a.cleanupOffersLocked(time.Now())
+	if len(a.offers)+a.offerReservations >= maxOfferRecords {
 		return false
 	}
 	pending := 0
@@ -219,11 +221,41 @@ func (a *App) addOffer(o *Offer) bool {
 			pending++
 		}
 	}
-	if pending >= maxPendingOffers {
+	if pending+a.offerReservations >= maxPendingOffers {
 		return false
 	}
+	a.offerReservations++
+	return true
+}
+
+func (a *App) releaseOfferSlot() {
+	a.offersMu.Lock()
+	if a.offerReservations > 0 {
+		a.offerReservations--
+	}
+	a.offersMu.Unlock()
+}
+
+func (a *App) addReservedOffer(o *Offer) bool {
+	a.offersMu.Lock()
+	defer a.offersMu.Unlock()
+	if a.offerReservations == 0 || a.offers[o.ID] != nil {
+		return false
+	}
+	a.offerReservations--
 	a.offers[o.ID] = o
 	return true
+}
+
+func (a *App) addOffer(o *Offer) bool {
+	if !a.reserveOfferSlot() {
+		return false
+	}
+	if a.addReservedOffer(o) {
+		return true
+	}
+	a.releaseOfferSlot()
+	return false
 }
 
 func (a *App) getOffer(id string) (*Offer, bool) {
@@ -280,6 +312,19 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 		}
 		req.Files[i].Path = rel
 		req.Files[i].Name = filepath.Base(rel)
+	}
+	if !a.reserveOfferSlot() {
+		writeErr(w, http.StatusTooManyRequests, "当前传输请求过多，请稍后重试")
+		return
+	}
+	reservation := true
+	defer func() {
+		if reservation {
+			a.releaseOfferSlot()
+		}
+	}()
+	for i := range req.Files {
+		rel := req.Files[i].Path
 		dst, off := a.resolveTarget(rel, req.Files[i].Size)
 		req.Files[i].Offset = off
 		targets[rel] = targetInfo{Dst: dst, Offset: off, Expected: req.Files[i].Size}
@@ -306,10 +351,11 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 	if o.FromName == "" {
 		o.FromName = host
 	}
-	if !a.addOffer(o) {
-		writeErr(w, 429, "当前传输请求过多，请稍后重试")
+	if !a.addReservedOffer(o) {
+		writeErr(w, http.StatusConflict, "传输请求状态冲突，请重新发送")
 		return
 	}
+	reservation = false
 
 	if auto {
 		o.decide("accepted")

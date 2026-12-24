@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -369,7 +370,35 @@ func TestHandleOfferBoundsBodyPathSizeAndPendingCount(t *testing.T) {
 		if resp.Code != http.StatusTooManyRequests {
 			t.Fatalf("status = %d, want 429; body=%s", resp.Code, resp.Body.String())
 		}
+		if _, err := os.Stat(filepath.Join(app.saveDir, "file.bin")); !os.IsNotExist(err) {
+			t.Fatalf("rejected offer created target path: stat err=%v", err)
+		}
 	})
+}
+
+func TestReserveOfferSlotCapsConcurrentAdmission(t *testing.T) {
+	app := &App{offers: make(map[string]*Offer)}
+	var admitted atomic.Int32
+	var wg sync.WaitGroup
+	for i := 0; i < maxPendingOffers*4; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			if app.reserveOfferSlot() {
+				admitted.Add(1)
+			}
+		}()
+	}
+	wg.Wait()
+	if got := admitted.Load(); got != maxPendingOffers {
+		t.Fatalf("admitted reservations = %d, want %d", got, maxPendingOffers)
+	}
+	app.offersMu.Lock()
+	reservations := app.offerReservations
+	app.offersMu.Unlock()
+	if reservations != maxPendingOffers {
+		t.Fatalf("stored reservations = %d, want %d", reservations, maxPendingOffers)
+	}
 }
 
 func TestHandleUploadCapsConcurrentRequests(t *testing.T) {

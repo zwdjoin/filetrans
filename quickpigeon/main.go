@@ -47,8 +47,9 @@ type App struct {
 	peers *PeerStore
 	disc  *Discovery
 
-	offersMu sync.Mutex
-	offers   map[string]*Offer
+	offersMu          sync.Mutex
+	offers            map[string]*Offer
+	offerReservations int
 
 	uploadsMu sync.Mutex
 	uploads   int
