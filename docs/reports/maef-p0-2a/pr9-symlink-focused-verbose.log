@@ -1,0 +1,4 @@
+=== RUN   TestSaveStreamConcurrentSymlinkAliasIsSerialized
+--- PASS: TestSaveStreamConcurrentSymlinkAliasIsSerialized (0.11s)
+PASS
+ok  	quickpigeon	0.110s

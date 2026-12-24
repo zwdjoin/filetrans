@@ -34,6 +34,27 @@ SDK: `/workspace/.cloud-build-tools/go/bin/go`, Go 1.22.12, Linux amd64. Tested 
 
 The first E2E attempt omitted a prebuilt CGO-disabled binary, so the script attempted a default GUI build and failed on the missing native libraries. The first targeted test invocation also omitted `CGO_ENABLED=0` and hit that same environment limitation. Both original failures are retained in `pr9-rebase-e2e-initial-harness.*` and `pr9-rebase-specialized-initial-harness.*`; corrected commands above passed. No packages were installed and no Cloud/system configuration changed.
 
+## Independent review finding and fix
+
+Independent review at PR #9 head `85fb7b30725f7da1206ec04174bafe0a44cf9ffd` found a P1 integrity gap: `lockTarget` used `filepath.Abs`, so `real/file.bin` and `alias/file.bin` where `alias -> real` acquired different mutexes while writing the same physical partial/final file. The reviewer reproduced two accepted concurrent HTTP uploads with status 200 and 409; the resulting 2 MiB file contained bytes from both payloads. This is a blocking data-integrity failure; `85fb7b3…` is not mergeable on quality grounds.
+
+Commit `4bf5933cc55d3ad9565a240ee4320500715ac6b7` fixes the issue by canonicalizing target lock keys through resolved parent directories and adds `TestSaveStreamConcurrentSymlinkAliasIsSerialized`. The regression passed 50 runs and a verbose run confirmed it was not skipped.
+
+Validation at product commit `4bf5933…`:
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| `CGO_ENABLED=0 go test -count=50 ./...` | PASS, exit 0 | `pr9-symlink-go-test-50.*` |
+| `CGO_ENABLED=0 go vet ./...` | PASS, exit 0 | `pr9-symlink-go-vet.*` |
+| `CGO_ENABLED=0 go build -o /tmp/qp-core-pr9-symlink-fix .` | PASS, exit 0 | `pr9-symlink-core-build.*` |
+| Kernel E2E | PASS, exit 0; same-target concurrent uploads and multipart compatibility passed | `pr9-symlink-kernel-e2e.*` |
+| Symlink alias + same-target regression, `go test -count=50 -run 'TestSaveStreamConcurrent(SameTarget|SymlinkAlias)IsSerialized' ./...` with `CGO_ENABLED=0` | PASS, exit 0 | `pr9-symlink-symlink-focused-50.*` |
+| Native race detector | BLOCKED by missing Xft/X11/fontconfig/Xrender development packages | `pr9-symlink-race-native.*` |
+| Race detector with temporary GUI overlay | PASS, exit 0 for core package; native GUI code is not covered | `pr9-symlink-race-core-overlay.*` |
+| `git diff --check origin/main HEAD` | PASS, exit 0 | `pr9-symlink-diff-check.*` |
+
+The earlier reviewer reported no raw log artifact for its HTTP reproduction; its observed result is attributed to the independent reviewer, not presented as a locally captured raw log. The deterministic unit regression and its logs are retained here.
+
 ## Remaining gates
 
-At this report revision, the rewritten head is local. Do not merge based on historical CI/review. Push only if the remote still equals recovery point `2591b421…`, then require GitHub Actions and an independent technical review tied to the pushed head, plus fresh mergeability confirmation. PR #9 must remain open until those gates pass. The squash merge SHA is not available before merge and is recorded by GitHub only after an authorized merge.
+Push the fixed branch only after confirming the remote still equals the last known PR #9 head `85fb7b3…`, using `--force-with-lease`. Then require a fresh independent review and terminal GitHub Actions checks for the final pushed head, and confirm PR #9 remains based on `main` and mergeable. Do not use older-head review or CI to satisfy these gates. The squash merge SHA is only available from GitHub after an authorized merge.

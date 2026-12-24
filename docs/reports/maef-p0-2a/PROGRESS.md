@@ -6,7 +6,8 @@
 - PR #9 original live head `2591b4210d04ac9a9aded5aa361aae059778f867` was recorded as the recovery point. In isolated worktree `/workspace/filetrans-p0-2a`, six post-T1 commits were rebased onto `dcd18a2…`; all six patches are unchanged by `range-diff`, no conflicts occurred, and the PR #8 head tree equals the squash merge tree.
 - Rebased local PR #9 head: `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2`. T1 tests are inherited from main; no PR #8 commit was replayed. Current diff is T2 plus its existing evidence/documentation.
 - Local verification at `b3a91a9…`: 50-run unit tests, vet, `CGO_ENABLED=0` build, core build, Kernel E2E, focused upload/persistence/resource tests (50 runs), GUI-overlay core race test and diff check PASS. Native CGO race is BLOCKED by missing Xft/X11/fontconfig/Xrender development libraries; original invocation failures and corrected logs are retained in `pr9-rebase-*`.
-- Push, fresh exact-head independent review, all required GitHub CI checks, and mergeability are still pending. PR #9 has not yet been updated or merged. Do not reuse older-head CI or review as final evidence.
+- Independent review then found a P1 same-file race through directory symlink aliases at `85fb7b3…`; reviewer reproduced mixed file contents. Fixed in product commit `4bf5933cc55d3ad9565a240ee4320500715ac6b7` by canonicalizing target lock keys and adding a symlink-alias regression test. The regression plus same-target case passed 50 runs; full tests, vet, core build, E2E, race overlay and diff check passed at `4bf5933…`. Native CGO race remains BLOCKED by missing libraries. Evidence is in `pr9-symlink-*`.
+- The current local branch includes `4bf5933…`; push, fresh exact-head independent re-review, all required GitHub CI checks, and mergeability are pending. Do not reuse older-head CI or review as final evidence.
 - Full integration evidence: `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`.
 
 ## Original batch state (historical)

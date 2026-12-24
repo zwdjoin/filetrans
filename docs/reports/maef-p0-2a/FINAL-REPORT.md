@@ -2,7 +2,7 @@
 
 **原批次报告状态（历史记录）：** 两项授权任务的产品代码在各自记录的 head 完成独立 Review 和 CI；当时两项 PR 均开放。以下历史证据保留不变。
 
-**PR #9 集成后续（当前状态）：** PR #8 已于 squash merge 进入 main，merge commit `dcd18a23a761050efa7b72b883a17e227985d916`。PR #9 的六个 T2/证据提交已从 T1 原始 head 之后重放到当前 main；新本地 head `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2` 的本地门禁通过，原生 CGO Race 因 Cloud 缺失 X11/Xft 等开发库标记 BLOCKED。PR #9 远端推送、该 head 的新 Review/CI、Squash Merge 和 merge SHA 仍待完成。详见 `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`；未完成的门禁不会因下文历史成功记录而豁免。
+**PR #9 集成后续（当前状态）：** PR #8 已于 squash merge 进入 main，merge commit `dcd18a23a761050efa7b72b883a17e227985d916`。PR #9 的六个 T2/证据提交已从 T1 原始 head 之后重放到当前 main。独立 Review 在 head `85fb7b3…` 发现 symlink alias 同目标竞态并复现混合 payload；T2 修复提交 `4bf5933cc55d3ad9565a240ee4320500715ac6b7` 加入真实路径锁键与回归测试。该提交的本地测试、vet、build、E2E、重点并发测试、core race overlay 与 diff check 已通过，原生 CGO Race 因 Cloud 缺少开发库 BLOCKED。PR #9 修复提交远端推送、新 head Review/CI、Squash Merge 和 merge SHA 仍待完成。详见 `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`。
 
 ## 1. 授权与实验边界
 
@@ -84,3 +84,10 @@
 - PR #9 原 Head `2591b4210d04ac9a9aded5aa361aae059778f867` 是本次恢复点。六个后续提交按 `git rebase --onto origin/main 754277987df58078e1e16210f4641d6ad49bf2c0 <branch>` 重建；无冲突且六个 patch 均与原提交等价。本地 Head 是 `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2`。
 - 新 head 的 50 次单测、vet、CGO-disabled build、Kernel E2E、关键上传/持久化/资源测试 50 轮、core race overlay、diff check 已通过；native CGO race 未能运行，原因是 Cloud 缺少系统图形开发包，原始阻断日志保留在 `pr9-rebase-race-native.*`。
 - PR #9 尚未远端更新。必须在 push 前核对远端仍为原恢复点，使用 `--force-with-lease`，并等待新 Head 的所有必需 CI 终态及独立 Review 后再按维护者当前明确授权 Squash Merge。merge commit SHA 需在合并后从 GitHub 记录；当前未知。
+
+### Independent review finding and fix
+
+- Independent reviewer at `85fb7b30725f7da1206ec04174bafe0a44cf9ffd` found that `filepath.Abs` produced different lock keys for `real/file.bin` and `alias/file.bin` when `alias -> real`. The reviewer reproduced two accepted concurrent uploads returning 200 and 409 while the final 2 MiB file contained a mix of both payloads. This is a P1 integrity blocker; that Head must not be merged.
+- Commit `4bf5933cc55d3ad9565a240ee4320500715ac6b7` resolves parent-directory symlinks before keying the lock and adds `TestSaveStreamConcurrentSymlinkAliasIsSerialized`. The test ran 50 times without skipping on this Linux environment.
+- At `4bf5933…`, `CGO_ENABLED=0 go test -count=50 ./...`, vet, pure-core build, Kernel E2E, focused same-target and symlink-alias tests (50 runs), core race with temporary GUI overlay, and `git diff --check` all passed. Native CGO race remains BLOCKED by missing Xft/X11/fontconfig/Xrender packages. Logs are `pr9-symlink-*`.
+- A fresh independent review and CI run for the repaired remote Head are mandatory. No merge has occurred.
