@@ -42,11 +42,43 @@ type targetLock struct {
 	users int
 }
 
-func (a *App) lockTarget(dst string) func() {
-	key, err := filepath.Abs(dst)
+// targetLockKey resolves symlinks in the destination's parent. Different
+// relative paths can still reach the same file through a directory symlink;
+// locking their lexical paths separately would allow concurrent writes to the
+// same .qpdownloading file.
+func targetLockKey(dst string) string {
+	abs, err := filepath.Abs(dst)
 	if err != nil {
-		key = filepath.Clean(dst)
+		return filepath.Clean(dst)
 	}
+	abs = filepath.Clean(abs)
+
+	// Resolve the nearest existing ancestor, then append any missing suffix.
+	// resolveTargetIn normally creates the parent already, but the fallback
+	// also handles a parent removed after an offer was created.
+	parent := filepath.Dir(abs)
+	missing := make([]string, 0, 2)
+	resolved := parent
+	for {
+		resolved, err = filepath.EvalSymlinks(resolved)
+		if err == nil {
+			break
+		}
+		next := filepath.Dir(resolved)
+		if next == resolved {
+			return abs
+		}
+		missing = append(missing, filepath.Base(resolved))
+		resolved = next
+	}
+	for i := len(missing) - 1; i >= 0; i-- {
+		resolved = filepath.Join(resolved, missing[i])
+	}
+	return filepath.Join(resolved, filepath.Base(abs))
+}
+
+func (a *App) lockTarget(dst string) func() {
+	key := targetLockKey(dst)
 	a.targetLocksMu.Lock()
 	if a.targetLocks == nil {
 		a.targetLocks = make(map[string]*targetLock)

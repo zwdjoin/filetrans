@@ -238,6 +238,68 @@ func TestSaveStreamConcurrentSameTargetIsSerialized(t *testing.T) {
 	}
 }
 
+func TestSaveStreamConcurrentSymlinkAliasIsSerialized(t *testing.T) {
+	dir := t.TempDir()
+	realDir := filepath.Join(dir, "real")
+	if err := os.MkdirAll(realDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	aliasDir := filepath.Join(dir, "alias")
+	if err := os.Symlink(realDir, aliasDir); err != nil {
+		t.Skipf("directory symlinks are unavailable: %v", err)
+	}
+
+	app := &App{}
+	firstStarted := make(chan struct{})
+	releaseFirst := make(chan struct{})
+	firstDone := make(chan error, 1)
+	firstTarget := filepath.Join(realDir, "file.bin")
+	go func() {
+		_, err := app.saveStream(testOffer(firstTarget, 5), "file.bin", &blockingReader{
+			started: firstStarted, release: releaseFirst, data: []byte("first"),
+		}, "sender", "127.0.0.1", "0", false, true)
+		firstDone <- err
+	}()
+	select {
+	case <-firstStarted:
+	case <-time.After(time.Second):
+		t.Fatal("first upload did not start reading")
+	}
+
+	secondStarted := make(chan struct{})
+	secondDone := make(chan error, 1)
+	secondTarget := filepath.Join(aliasDir, "file.bin")
+	go func() {
+		_, err := app.saveStream(testOffer(secondTarget, 5), "file.bin", &blockingReader{
+			started: secondStarted, release: closedSignal(), data: []byte("world"),
+		}, "sender", "127.0.0.1", "0", false, true)
+		secondDone <- err
+	}()
+	select {
+	case <-secondStarted:
+		close(releaseFirst)
+		<-firstDone
+		<-secondDone
+		t.Fatal("symlink alias entered the body before the first target completed")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	close(releaseFirst)
+	if err := <-firstDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-secondDone; err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(firstTarget)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(got) != "first" {
+		t.Fatalf("serialized final content = %q, want first request's complete data", got)
+	}
+}
+
 func closedSignal() <-chan struct{} {
 	ch := make(chan struct{})
 	close(ch)
