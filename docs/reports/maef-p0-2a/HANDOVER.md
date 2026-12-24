@@ -1,24 +1,22 @@
 # MAEF P0-2A Handover
 
-## Resume point
+## Batch completion state
 
-Continue Issue #2 on `/workspace/filetrans-p0-2a`, branch `experiment/filetrans-p0-2a-issue2-resource-bounds`, HEAD `754277987df58078e1e16210f4641d6ad49bf2c0` before T2 edits. This branch is stacked on PR #8's branch; do not amend or push changes to the PR #8 branch.
+Both authorized tasks have implementation PRs with exact-head independent review and terminal GitHub CI. The two-PR cap is reached. This batch is complete at the review/CI gate and must stop; it did not merge either PR, close either Issue, or publish a release.
 
 ## Authority and scope
 
-The current-conversation maintainer authorization covers only Issues #1 and #2, up to two product PRs, authorized fixes/tests/Progress/HANDOVER/Backlog, commit/push and PR creation. No main writes, release, MAEF upgrade, or out-of-scope issue work. The exact scope is in `AUTHORIZATION-RECORD.md` and `TASK-PLAN.md`.
+Maintainer authorization in this Codex conversation covers only Issues #1 and #2, up to two product PRs, in-scope fixes/tests and records, branch pushes, PR creation, independent review and CI remediation. Do not write to main, publish, upgrade MAEF, or start other issues. Authority record: `AUTHORIZATION-RECORD.md`.
 
-## Status
+## Current PRs
 
-- PR #8: https://github.com/zwdjoin/filetrans/pull/8, open and unmerged, head `754277987df58078e1e16210f4641d6ad49bf2c0`.
-- CI run `51472483008`: success after re-running the cancelled macOS job. Failure root cause was hosted runner capacity; evidence is in `PROGRESS.md` and `FINAL-REPORT.md`.
-- T1: complete for this batch (implementation + independent review + terminal CI); not merged into main.
-- T2: selected and auto-approved; product commit `691ac8929219d1f75fa471fdcd3eb948d21be7a8` complete. Local validation passes; PR/review/CI remain to be completed.
-- No GitHub review is recorded by the PR Reviews API; the independent review was performed by the separate reviewer agent and is not represented as a GitHub review.
+- T1 / Issue #1: PR #8 https://github.com/zwdjoin/filetrans/pull/8; head `754277987df58078e1e16210f4641d6ad49bf2c0`; base `main` at `91f34627668a3cc858fc755559b008021f8d48d6`; open/unmerged. CI run `51472483008` completed success after hosted runner capacity recovery. Independent review PASS at exact head; see PR #8 traceability comment.
+- T2 / Issue #2: PR #9 https://github.com/zwdjoin/filetrans/pull/9; last product-code head `73dd57c70bb7b185570c27bc0efcf43863878fc7`; base PR #8 head `754277987df58078e1e16210f4641d6ad49bf2c0`; open/unmerged. CI run `51492410479` completed success (9 passed, Release skipped). Independent review PASS at exact head; comment `https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438`.
 
-## Required next actions
+## Exact-head validation
 
-1. Push `experiment/filetrans-p0-2a-issue2-resource-bounds` and create PR #9 with PR #8's branch as base.
-2. Request an exact-head independent review and wait for all required CI checks to reach terminal success; fix in-scope findings and repeat checks.
-3. Keep evidence bound to `691ac8929219d1f75fa471fdcd3eb948d21be7a8`; if code changes, rerun relevant tests and update the tested SHA.
-4. Update this handover, Progress and Backlog with actual PR/review/CI outcomes. Never merge main or publish.
+T2 local tests, vet, build, kernel E2E, core race overlay and diff check all passed at product-code head `73dd57c…`; detailed logs and initial wrapper/harness errors are preserved in `t2-head-73dd-validation.md` and adjacent files. T1 exact-head evidence remains in the existing `t1-*` logs.
+
+## Resume boundary
+
+No autonomous task remains in this batch. Wait for maintainer integration decisions on the two open PRs. If a new review/CI finding arrives, fix it only on its existing authorized PR branch, re-run affected checks, update this handover and obtain fresh review/CI for the new head. Do not create a third PR, merge main, close Issues before product acceptance, or release without separate authorization.

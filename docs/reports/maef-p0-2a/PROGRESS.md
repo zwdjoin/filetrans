@@ -2,25 +2,47 @@
 
 ## Current batch state
 
-- Authorization: maintainer batch authorization in the Codex conversation, limited to FileTrans Issues #1 and #2, max two product PRs. Runtime and Skill 0.5.2 remain unchanged.
-- Verified base `origin/main`: `91f34627668a3cc858fc755559b008021f8d48d6`; main is unchanged.
-- T1 Issue #1: implementation, independent review, and CI complete at `754277987df58078e1e16210f4641d6ad49bf2c0`. PR #8 remains open and unmerged. CI run `51472483008` passed after a runner-capacity rerun.
-- T2 Issue #2: selected and auto-approved under the batch authorization after re-reading Issue #2, confirming it remains open, checking open PRs (only #8), and confirming T1's tests are available as its dependency. Product commit `691ac8929219d1f75fa471fdcd3eb948d21be7a8` is complete; local validation passed, PR/review/CI are pending.
-- Current branch: `experiment/filetrans-p0-2a-issue2-resource-bounds`, based on the exact T1 PR head above. PR #8's branch is unchanged.
+- Authorization: maintainer batch authorization in this Codex conversation, limited to FileTrans Issues #1 and #2 and at most two product PRs. MAEF Skill/Runtime 0.5.2 were not upgraded.
+- Verified baseline `origin/main`: `91f34627668a3cc858fc755559b008021f8d48d6`; current `origin/main` remains that SHA. No main write or release occurred.
+- T1 Issue #1: implementation, exact-head independent review and terminal CI complete at `754277987df58078e1e16210f4641d6ad49bf2c0`. PR #8 is open and unmerged. Run `51472483008` is success after a hosted-runner-capacity rerun; nine build/test checks succeeded and the Release check was skipped.
+- T2 Issue #2: selected and auto-approved under the same batch authorization. PR #9 is stacked on PR #8 and open/unmerged. Final product-code head `73dd57c70bb7b185570c27bc0efcf43863878fc7`; check the live PR head before resuming because documentation evidence may advance it. product commits include `691ac8929219d1f75fa471fdcd3eb948d21be7a8`, `892ced66e3894d2a2b5755a85911c42dbf22e39f`, and `73dd57c70bb7b185570c27bc0efcf43863878fc7`. Follow-up changes reserve pending-offer capacity before filesystem work and make reservation release request-specific.
+- T2 exact-head independent review: PASS, no actionable blockers, recorded in PR #9 comment `https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438`.
+- T2 exact-head GitHub Actions run `51492410479`: completed success; nine checks passed and the Release check was skipped. Exact head `73dd57c…` was confirmed on every check.
+- PR budget is exhausted at two. Both tasks have reached implementation, review and CI completion for this batch, but neither PR is merged and neither Issue is closed. Stop batch work here; no third PR or unrelated Issue work is authorized.
 
 ## T1 evidence
 
-- First CI attempt concluded failure because the macOS hosted runner was never acquired. GitHub annotation: “The job was not acquired by Runner of type hosted even after multiple attempts”; capacity notice mentioned macOS arm64 runner delays. No steps ran for that job and no log artifact existed. This was a GitHub runner-capacity issue, not a code failure.
-- GitHub Actions official failed-job rerun was initiated at approximately `2026-12-24 01:47 UTC`. Rerun completed successfully: all 9 build/test jobs passed; the Release job was skipped as expected for a pull request.
-- Independent review agent returned PASS bound to T1 head `754277987df58078e1e16210f4641d6ad49bf2c0`.
+- First CI attempt failed only because GitHub did not acquire a hosted macOS runner after multiple attempts; no step ran for that job. The official failed-job rerun completed successfully. Full run and check details are in `FINAL-REPORT.md`.
+- T1 independent review was performed by a separate reviewer agent at exact head `754277987df58078e1e16210f4641d6ad49bf2c0`; PR #8 review traceability comment is on the PR. No formal GitHub account approval is claimed.
 
-## T2 local evidence
+## T2 exact-head local evidence
 
-- Commit under test: `691ac8929219d1f75fa471fdcd3eb948d21be7a8`.
-- 50 repeated core tests, vet, pure-core build, E2E, and race testing with temporary GUI overlay passed. E2E includes parallel same-target writes and 413 on bytes beyond the accepted file size.
-- Standard CGO race build failed before tests because Cloud lacks xft/x11/fontconfig/xrender pkg-config packages; no system packages were installed. This limitation is recorded, not treated as a code failure.
-- Raw logs and exact commands are in `T2-QUALITY-EVIDENCE.md` and the `t2-*.log` files.
+At head `73dd57c70bb7b185570c27bc0efcf43863878fc7`, using the existing user-level Cloud SDK `/workspace/.cloud-build-tools/go/bin/go` (Go 1.22.12):
 
-## Next
+- `CGO_ENABLED=0 go test -count=50 ./...` — PASS, exit 0.
+- `CGO_ENABLED=0 go vet ./...` — PASS, exit 0.
+- `CGO_ENABLED=0 go build -o /tmp/qp-core-p0-2a-t2-head-73dd .` — PASS, exit 0.
+- `./tests/kernel-e2e.sh /tmp/qp-core-p0-2a-t2-head-73dd` — PASS, exit 0.
+- Core race suite with temporary GUI overlay — PASS, exit 0; native Linux GUI code is not covered by that overlay.
+- `git diff 754277987df58078e1e16210f4641d6ad49bf2c0..73dd57c70bb7b185570c27bc0efcf43863878fc7 --check` — PASS.
 
-Complete Issue #2 within its frozen write set, run local tests and E2E, commit and push one task commit, open PR #9 stacked on PR #8, and obtain exact-head independent review plus terminal CI. Do not merge main or publish a release.
+Initial local commands that hit the `/usr/bin/go` wrapper, an E2E command from the wrong directory, and an incomplete first race overlay were retained as failed invocations; corrected commands passed. No SDK/system installation or product change was made to address those invocation issues. Evidence index: `t2-head-73dd-validation.md`.
+
+## Continuity and metrics
+
+| Metric | Result |
+|---|---|
+| Tasks implemented and gated for PR | 2/2 |
+| Automatically selected/approved under batch scope | 2 / 2 |
+| Product PRs created | 2/2 cap; PR #8 and PR #9 |
+| Post-T1 continuation | T2 was advanced after T1 CI reached terminal success |
+| User mid-batch intervention | A recovery/resume prompt for the earlier PR #8 CI stall is recorded; no per-Issue approval prompt was needed |
+| Primary agents | One primary Agent in this task thread; a separate reviewer agent performed required independent review |
+| Host session identity / token count | UNKNOWN / unavailable |
+| Duplicate implementation | 0 observed after open PR checks |
+| Follow-up implementation fixes | 2 in-scope T2 reservation fixes before the final CI run |
+| Final local tests / CI | PASS at exact final heads for both PRs |
+| Premature successful close | 0; batch stops at the authorized two-PR limit with PRs open |
+| Host automatic wake/scheduling | Not observed; no such capability is claimed |
+
+The work persisted in the same task thread/worktree, but the PR #8 runner-capacity pause and user recovery prompt mean the batch is not claimed as uninterrupted autonomous execution. Agent session identifiers are not exposed, so strict single-session identity remains UNKNOWN.

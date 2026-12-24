@@ -1,0 +1,77 @@
+# MAEF × FileTrans P0-2A 批次最终报告
+
+**结果：两个授权任务均完成实现、独立 Review 和终态 CI；两项 PR 仍开放、未合并。** PR 数已达到批次上限 2，因此本批停止。没有修改 main、关闭 Issue 或发布版本。
+
+## 1. 授权与实验边界
+
+- 授权来源：维护者在当前 Codex 对话中明确批准 FileTrans Issue #1、#2 的批次级持续研发；不是 GitHub Issue 评论或外部审批。未伪造外部授权。
+- 允许范围：仅 #1、#2，最多两个产品 PR；允许实现、测试、普通修复、提交、推送、PR、Review/CI 反馈修复和进度记录。
+- MAEF Skill/Runtime：按授权使用 0.5.2；未升级、未改 Runtime。Skill 宿主激活状态 UNKNOWN。
+- 独立 worktree：`/workspace/filetrans-p0-2a`。
+- 初始 `origin/main`：`91f34627668a3cc858fc755559b008021f8d48d6`。本次重新 fetch 后仍为该 SHA；T1/T2 均未写入 main。
+- PR 配额：PR #8、#9，共 2/2。没有启动 #3–#7。
+
+## 2. T1 — Issue #1：Go 传输核心单元测试
+
+- **需求与授权：** GitHub Issue #1，测试路径净化、目标选择、同名处理、续传边界及 `saveStream` 完整/中断/分块 final 行为；批次授权明确包括 #1。
+- **实施：** 在 `quickpigeon/` 增加纯本地 Go 单测，保护“不覆盖既有正式文件”和“未完整数据不成为正式文件”；现有核心 CI job 增加 `go test ./...`。没有改生产实现。
+- **实现提交 / 精确 head：** `754277987df58078e1e16210f4641d6ad49bf2c0`。
+- **PR：** [#8 — test: add transfer core boundary coverage](https://github.com/zwdjoin/filetrans/pull/8)，base 为 `main`，目前 OPEN、未合并。
+- **本地验证：** 50 次 core unit test、vet、CGO-disabled build、kernel E2E 和 core race overlay 均通过。标准 CGO race 构建因 Cloud 缺少 xft/x11/fontconfig/xrender 开发包而不可运行；没有安装系统依赖。原始日志在本目录 `t1-*` 文件。
+- **独立 Review：** PASS，精确绑定 head `754277987df58078e1e16210f4641d6ad49bf2c0`；结论由独立 reviewer agent 完成，PR #8 评论中有记录。它不是受保护分支账户审批。
+- **GitHub CI：** run `51472483008`，head `754277987df58078e1e16210f4641d6ad49bf2c0`。第一次运行因 GitHub hosted macOS runner 未被调度而失败，相关 job 未执行任何步骤。官方 rerun 后终态成功：9 个构建/测试检查 PASS，Release 检查按 PR 事件 SKIPPED。根因是 runner 容量/调度，不是代码问题。
+
+## 3. T2 — Issue #2：并发传输落盘与资源边界
+
+- **需求与授权：** GitHub Issue #2，same-target 并发、失败落盘安全、资源上限与旧 multipart 兼容；批次授权明确包括 #2。T1 终态 CI 后重新核验 Issue/PR 并进入 T2。
+- **实施范围：** `quickpigeon/main.go`、`transfer.go`、`transfer_upload.go`、测试及 E2E。实现目标路径锁、同目标完成请求幂等与 offset 冲突保护、同步/关闭后 final rename、offer 与上传请求/路径/文件数/总大小/并发数/保留记录/请求时长限制、multipart 兼容。PR 说明列出各上限与具体行为。
+- **实现过程：** 初始产品提交 `691ac8929219d1f75fa471fdcd3eb948d21be7a8` 后，又提交两项范围内修复：`892ced66e3894d2a2b5755a85911c42dbf22e39f` 在文件系统工作前预留 offer 容量；`73dd57c70bb7b185570c27bc0efcf43863878fc7` 令预留 token 按请求区分，避免并发请求释放彼此预留。没有新增 PR。
+- **最终产品 head：** `73dd57c70bb7b185570c27bc0efcf43863878fc7`。
+- **PR：** [#9 — fix: harden concurrent upload persistence and limits](https://github.com/zwdjoin/filetrans/pull/9)，base 为 PR #8 的精确 head `754277987df58078e1e16210f4641d6ad49bf2c0`，目前 OPEN、未合并。
+- **最终 head 本地验证：** `/workspace/.cloud-build-tools/go/bin/go` Go 1.22.12：
+  - `CGO_ENABLED=0 go test -count=50 ./...` — PASS，exit 0。
+  - `CGO_ENABLED=0 go vet ./...` — PASS，exit 0。
+  - `CGO_ENABLED=0 go build -o /tmp/qp-core-p0-2a-t2-head-73dd .` — PASS，exit 0。
+  - `./tests/kernel-e2e.sh /tmp/qp-core-p0-2a-t2-head-73dd` — PASS，exit 0。
+  - race detector + 临时 GUI overlay — PASS，exit 0；该 overlay 只验证 core，不验证 native GUI。没有 GUI 代码修改。
+  - `git diff 754277987df58078e1e16210f4641d6ad49bf2c0..73dd57c70bb7b185570c27bc0efcf43863878fc7 --check` — PASS。
+- **独立 Review：** 独立 reviewer 对完整 PR #9 diff 在 head `73dd57c70bb7b185570c27bc0efcf43863878fc7` 给出 PASS、无阻塞发现。评审涵盖写集、request-specific offer reservation、same-target 锁、落盘不变式、资源边界、multipart 与测试。追溯评论：[PR #9 独立评审记录](https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438)。这不是正式 GitHub 账户审批，也不是合并授权。
+- **GitHub CI：** run `51492410479`，所有检查绑定 head `73dd57c70bb7b185570c27bc0efcf43863878fc7`。终态为 9 个构建/测试检查 PASS、Release 检查 SKIPPED。
+- **环境调用问题：** 该 Cloud 会话默认 `/usr/bin/go` 仍返回 `Go: Unknown option`；实际 SDK 已在用户目录可用，通过 `source /workspace/.cloud-build-tools/env.sh` 调用，没有更改系统安装。第一次测试/ vet 用错 Go wrapper、第一次 E2E 从错误目录启动、第一次 race overlay 缺 GUI entry shim 的失败证据均保留；更正后的精确 head 命令通过。详见 `t2-head-73dd-validation.md` 和相邻日志。
+
+## 4. 连续执行与指标
+
+| 指标 | 结果 |
+|---|---|
+| 完成实现、Review、终态 CI 的授权任务 | 2/2（PR gates complete；尚未主线集成） |
+| 自动选择任务 | 2：#1、#2 |
+| 批次范围内自动批准任务 | 2：依据维护者对 #1/#2 的批次授权，无逐 Issue 批准请求 |
+| 用户逐项提示 | 0；没有要求用户为 #1、#2 各自下达提示词 |
+| 用户中途干预 | 记录到一次 PR #8 CI 恢复/继续的用户提示；因此不声称整个批次完全无人干预 |
+| T1→T2 续轮 | T1 CI 终态成功后继续 T2；当时 T1 CI 因 hosted runner 容量暂停，恢复由用户消息触发 |
+| 重复开发 | 0 个等价外部 PR；最终开放 PR 为本批 #8/#9 |
+| T2 返工/修复 | 2 个范围内修复提交，均在最终 CI 前完成 |
+| 最终本地测试与 CI | T1/T2 各自在其记录的精确 head 上通过；T2 另有 50 次本地重复测试 |
+| 提前成功结案 | 0；本报告区分 PR 门禁完成与主线集成/正式验收 |
+| 主 Agent / reviewer | 一个主 Agent负责任务推进；另有独立 reviewer agent 执行审查 |
+| Cloud/Codex session id / Token | UNKNOWN / 无法取得 |
+| 宿主自动唤醒或调度 | 未观察到，也不声称存在 |
+
+本批有过 CI 容量阻塞并由用户提示恢复，因此不能把整个过程表述成完全连续、无人工触发的一次无缝执行。记录显示主 Agent 在恢复后没有等待逐项任务提示，并按批次授权继续 #2。
+
+## 5. 最终门禁与停止状态
+
+- 两项实现均限制在冻结范围；最终 T2 写集与授权路径相符，Review 与 CI 均针对最终产品 head。
+- PR #8 与 PR #9 都保持 OPEN、未合并；GitHub Issue #1/#2 均保持开放，等待维护者集成及产品验收。
+- PR 配额 2/2 已满，达到授权停止条件。本批不再创建 PR，不合并到 main，不关闭 Issue，不发布正式版本。
+- 如后续在现有 PR 出现 Review/CI 意见，可在对应授权分支修复并重复门禁；不能开启第三个 PR 或扩展到 Issue #3–#7。
+
+## 6. 证据索引
+
+- 授权与冻结范围：`AUTHORIZATION-RECORD.md`、`TASK-PLAN.md`。
+- 状态与交接：`PROGRESS.md`、`HANDOVER.md`。
+- T1 测试：`t1-go-test.log`、`t1-go-vet.log`、`t1-go-build.log`、`t1-e2e.log`、`t1-race-overlay.log` 及 runner 失败/恢复记录。
+- T2 原始本地验证：`T2-QUALITY-EVIDENCE.md`、`t2-*.log`。
+- T2 最终 head 73dd 精确验证：`t2-head-73dd-validation.md` 与 `t2-head-73dd-*` 日志/退出码。
+- 独立评审：PR #8 评论记录、PR #9 评论记录。
+- GitHub CI：PR #8 run `51472483008`，PR #9 run `51492410479`。
