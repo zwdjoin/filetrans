@@ -74,7 +74,10 @@ func targetLockKey(dst string) string {
 	for i := len(missing) - 1; i >= 0; i-- {
 		resolved = filepath.Join(resolved, missing[i])
 	}
-	return filepath.Join(resolved, filepath.Base(abs))
+	// Fold case on every platform. This can serialize distinct case-sensitive
+	// names, but prevents case-only aliases from bypassing the lock on default
+	// case-insensitive Windows and macOS filesystems.
+	return strings.ToLower(filepath.Join(resolved, filepath.Base(abs)))
 }
 
 func (a *App) lockTarget(dst string) func() {

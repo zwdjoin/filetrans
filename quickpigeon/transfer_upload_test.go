@@ -300,6 +300,15 @@ func TestSaveStreamConcurrentSymlinkAliasIsSerialized(t *testing.T) {
 	}
 }
 
+func TestTargetLockKeyCaseAliasesShareLock(t *testing.T) {
+	dir := t.TempDir()
+	lower := filepath.Join(dir, "file.bin")
+	upper := filepath.Join(dir, "FILE.BIN")
+	if targetLockKey(lower) != targetLockKey(upper) {
+		t.Fatalf("case aliases have different lock keys: %q != %q", targetLockKey(lower), targetLockKey(upper))
+	}
+}
+
 func closedSignal() <-chan struct{} {
 	ch := make(chan struct{})
 	close(ch)
