@@ -44,3 +44,7 @@ For each task, preserve logs bound to exact tested commit; run relevant `go test
 ## Termination
 
 The batch ends when both Issues have qualifying PRs and required checks/review are complete, when two product PRs have been created, or immediately on authorization revocation, unsafe/unrecoverable integrity/security condition, unresolved ambiguity, material out-of-scope architecture decision, or unmet dependency. No automatic renewal. Any blocked task does not authorize work on Issue #3–#7.
+
+## Subsequent integration authorization
+
+The maintainer later explicitly authorized, in the current Codex conversation, resolving PR #9’s history against the latest `main` after PR #8’s squash merge, preserving T2, running the complete gates, updating the existing PR #9 branch with `--force-with-lease` only if the recorded remote head is unchanged, and squash-merging PR #9 only after exact-head local tests, independent review, required CI and mergeability all pass. This supersedes the earlier “do not merge without explicit authorization” clause only for PR #9 and only after those gates. It does not authorize direct writes to `main`, a third product PR, Issues #3–#7, release, or MAEF rule changes.

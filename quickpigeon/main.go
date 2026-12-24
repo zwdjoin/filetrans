@@ -32,6 +32,8 @@ const Version = "1.4.0"
 //go:embed web
 var webFS embed.FS
 
+var errRequestBodyTooLarge = fmt.Errorf("JSON request exceeds %d bytes", maxOfferBodyBytes)
+
 // App 是全局运行状态。
 type App struct {
 	mu         sync.RWMutex
@@ -40,13 +42,21 @@ type App struct {
 	port       int
 	saveDir    string
 	autoAccept bool
-	askTimeout int    // 接收确认等待秒数
+	askTimeout int // 接收确认等待秒数
 
 	peers *PeerStore
 	disc  *Discovery
 
-	offersMu sync.Mutex
-	offers   map[string]*Offer
+	offersMu             sync.Mutex
+	offers               map[string]*Offer
+	offerReservations    map[uint64]struct{}
+	nextOfferReservation uint64
+
+	uploadsMu sync.Mutex
+	uploads   int
+
+	targetLocksMu sync.Mutex
+	targetLocks   map[string]*targetLock
 
 	filesMu sync.RWMutex
 	files   []*FileRec
@@ -185,9 +195,9 @@ func main() {
 		autoAccept: *accept,
 		askTimeout: cfg.AskTimeout,
 
-		peers:      NewPeerStore(),
-		offers:     make(map[string]*Offer),
-		quit:       make(chan struct{}),
+		peers:  NewPeerStore(),
+		offers: make(map[string]*Offer),
+		quit:   make(chan struct{}),
 	}
 	if app.saveDir == "" {
 		app.saveDir = defaultSaveDir()
@@ -365,10 +375,24 @@ func writeErr(w http.ResponseWriter, code int, msg string) {
 	_ = json.NewEncoder(w).Encode(map[string]any{"ok": false, "error": msg})
 }
 
+func writeJSONReadError(w http.ResponseWriter, err error) {
+	if err == errRequestBodyTooLarge {
+		writeErr(w, http.StatusRequestEntityTooLarge, err.Error())
+		return
+	}
+	writeErr(w, http.StatusBadRequest, "bad request")
+}
+
 func readJSON(r *http.Request, v any) error {
 	defer r.Body.Close()
-	dec := json.NewDecoder(io.LimitReader(r.Body, 4<<20))
-	return dec.Decode(v)
+	body, err := io.ReadAll(io.LimitReader(r.Body, maxOfferBodyBytes+1))
+	if err != nil {
+		return err
+	}
+	if int64(len(body)) > maxOfferBodyBytes {
+		return errRequestBodyTooLarge
+	}
+	return json.Unmarshal(body, v)
 }
 
 // ---------------- 基础 API ----------------
@@ -416,7 +440,7 @@ func (a *App) handleName(w http.ResponseWriter, r *http.Request) {
 		Name string `json:"name"`
 	}
 	if err := readJSON(r, &req); err != nil {
-		writeErr(w, 400, "bad request")
+		writeJSONReadError(w, err)
 		return
 	}
 	name := strings.TrimSpace(req.Name)
@@ -482,7 +506,7 @@ func (a *App) handleConfig(w http.ResponseWriter, r *http.Request) {
 			Save bool `json:"save"`
 		}
 		if err := readJSON(r, &req); err != nil {
-			writeErr(w, 400, "bad request")
+			writeJSONReadError(w, err)
 			return
 		}
 
@@ -603,7 +627,7 @@ func (a *App) handleAddPeer(w http.ResponseWriter, r *http.Request) {
 		Addr string `json:"addr"`
 	}
 	if err := readJSON(r, &req); err != nil {
-		writeErr(w, 400, "bad request")
+		writeJSONReadError(w, err)
 		return
 	}
 	addr := strings.TrimSpace(req.Addr)

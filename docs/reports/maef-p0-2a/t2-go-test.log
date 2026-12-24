@@ -1,0 +1,4 @@
+HEAD=691ac8929219d1f75fa471fdcd3eb948d21be7a8
+COMMAND=CGO_ENABLED=0 go test -count=50 ./...
+ok  	quickpigeon	9.970s
+EXIT=0

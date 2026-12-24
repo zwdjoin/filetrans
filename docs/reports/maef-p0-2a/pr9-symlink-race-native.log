@@ -1,0 +1,11 @@
+# quickpigeon
+# [pkg-config --cflags  -- xft x11 fontconfig xrender]
+Package xft was not found in the pkg-config search path.
+Perhaps you should add the directory containing `xft.pc'
+to the PKG_CONFIG_PATH environment variable
+Package 'xft', required by 'virtual:world', not found
+Package 'x11', required by 'virtual:world', not found
+Package 'fontconfig', required by 'virtual:world', not found
+Package 'xrender', required by 'virtual:world', not found
+FAIL	quickpigeon [build failed]
+FAIL

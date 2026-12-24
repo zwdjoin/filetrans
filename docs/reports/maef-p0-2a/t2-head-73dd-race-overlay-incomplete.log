@@ -1,0 +1,8 @@
+# quickpigeon [quickpigeon.test]
+./gui_entry_linux.go:30:2: undefined: selfID
+./gui_entry_linux.go:30:11: undefined: loadSelfID
+./gui_entry_linux.go:31:15: undefined: launchCore
+./gui_entry_linux.go:37:34: undefined: coreBase
+./gui_entry_linux.go:40:9: undefined: runLinuxGUI
+FAIL	quickpigeon [build failed]
+FAIL

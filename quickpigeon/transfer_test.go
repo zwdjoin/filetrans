@@ -70,6 +70,29 @@ func TestSanitizeRelPath(t *testing.T) {
 	}
 }
 
+func TestValidTransferPathByteLimits(t *testing.T) {
+	if !validTransferPath(strings.Repeat("a", maxPathSegmentBytes)) {
+		t.Fatal("maximum-size path component was rejected")
+	}
+	if validTransferPath(strings.Repeat("a", maxPathSegmentBytes+1)) {
+		t.Fatal("oversized path component was accepted")
+	}
+	maxPath := strings.Join([]string{
+		strings.Repeat("a", 204), strings.Repeat("a", 204), strings.Repeat("a", 204),
+		strings.Repeat("a", 204), strings.Repeat("a", 204),
+	}, "/")
+	tooLongPath := strings.Join([]string{
+		strings.Repeat("a", 205), strings.Repeat("a", 204), strings.Repeat("a", 204),
+		strings.Repeat("a", 204), strings.Repeat("a", 204),
+	}, "/")
+	if len(maxPath) != maxRelativePathBytes || !validTransferPath(maxPath) {
+		t.Fatal("maximum-size relative path was rejected")
+	}
+	if len(tooLongPath) != maxRelativePathBytes+1 || validTransferPath(tooLongPath) {
+		t.Fatal("oversized relative path was accepted")
+	}
+}
+
 func TestResolveTargetIn(t *testing.T) {
 	tests := []struct {
 		name       string
@@ -97,6 +120,38 @@ func TestResolveTargetIn(t *testing.T) {
 			},
 			rel: "nested/file.bin", size: 5,
 			wantRel: "nested/file.bin", wantOffset: 3,
+		},
+		{
+			name: "oversized stale partial is preserved under a new target",
+			setup: func(t *testing.T, base string) {
+				path := filepath.Join(base, "nested", "file.bin"+partialSuffix)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte("stale-data"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			},
+			rel: "nested/file.bin", size: 5,
+			wantRel: "nested/file (1).bin", wantOffset: 0,
+		},
+		{
+			name: "symlink partial is not followed",
+			setup: func(t *testing.T, base string) {
+				path := filepath.Join(base, "nested", "file.bin"+partialSuffix)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				victim := filepath.Join(base, "victim.txt")
+				if err := os.WriteFile(victim, []byte("unchanged"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(victim, path); err != nil {
+					t.Skipf("symlinks unavailable: %v", err)
+				}
+			},
+			rel: "nested/file.bin", size: 5,
+			wantRel: "nested/file (1).bin", wantOffset: 0,
 		},
 		{
 			name: "same-size final is skipped and stale partial removed",
@@ -147,6 +202,19 @@ func TestResolveTargetIn(t *testing.T) {
 			if tt.name == "same-size final is skipped and stale partial removed" {
 				if _, err := os.Stat(want + partialSuffix); !os.IsNotExist(err) {
 					t.Fatalf("stale partial remains: %v", err)
+				}
+			}
+			if tt.name == "oversized stale partial is preserved under a new target" {
+				stale := filepath.Join(dir, "nested", "file.bin"+partialSuffix)
+				got, err := os.ReadFile(stale)
+				if err != nil || string(got) != "stale-data" {
+					t.Fatalf("stale partial changed: bytes=%q err=%v", got, err)
+				}
+			}
+			if tt.name == "symlink partial is not followed" {
+				got, err := os.ReadFile(filepath.Join(dir, "victim.txt"))
+				if err != nil || string(got) != "unchanged" {
+					t.Fatalf("symlink target changed: bytes=%q err=%v", got, err)
 				}
 			}
 		})
