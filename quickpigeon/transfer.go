@@ -208,12 +208,12 @@ func (a *App) cleanupOffersLocked(now time.Time) {
 	}
 }
 
-func (a *App) reserveOfferSlot() bool {
+func (a *App) reserveOfferSlot() uint64 {
 	a.offersMu.Lock()
 	defer a.offersMu.Unlock()
 	a.cleanupOffersLocked(time.Now())
-	if len(a.offers)+a.offerReservations >= maxOfferRecords {
-		return false
+	if len(a.offers)+len(a.offerReservations) >= maxOfferRecords {
+		return 0
 	}
 	pending := 0
 	for _, existing := range a.offers {
@@ -221,40 +221,46 @@ func (a *App) reserveOfferSlot() bool {
 			pending++
 		}
 	}
-	if pending+a.offerReservations >= maxPendingOffers {
-		return false
+	if pending+len(a.offerReservations) >= maxPendingOffers {
+		return 0
 	}
-	a.offerReservations++
-	return true
+	a.nextOfferReservation++
+	if a.nextOfferReservation == 0 {
+		a.nextOfferReservation++
+	}
+	if a.offerReservations == nil {
+		a.offerReservations = make(map[uint64]struct{})
+	}
+	a.offerReservations[a.nextOfferReservation] = struct{}{}
+	return a.nextOfferReservation
 }
 
-func (a *App) releaseOfferSlot() {
+func (a *App) releaseOfferSlot(reservation uint64) {
 	a.offersMu.Lock()
-	if a.offerReservations > 0 {
-		a.offerReservations--
-	}
+	delete(a.offerReservations, reservation)
 	a.offersMu.Unlock()
 }
 
-func (a *App) addReservedOffer(o *Offer) bool {
+func (a *App) addReservedOffer(reservation uint64, o *Offer) bool {
 	a.offersMu.Lock()
 	defer a.offersMu.Unlock()
-	if a.offerReservations == 0 || a.offers[o.ID] != nil {
+	if _, ok := a.offerReservations[reservation]; !ok || a.offers[o.ID] != nil {
 		return false
 	}
-	a.offerReservations--
+	delete(a.offerReservations, reservation)
 	a.offers[o.ID] = o
 	return true
 }
 
 func (a *App) addOffer(o *Offer) bool {
-	if !a.reserveOfferSlot() {
+	reservation := a.reserveOfferSlot()
+	if reservation == 0 {
 		return false
 	}
-	if a.addReservedOffer(o) {
+	if a.addReservedOffer(reservation, o) {
 		return true
 	}
-	a.releaseOfferSlot()
+	a.releaseOfferSlot(reservation)
 	return false
 }
 
@@ -313,14 +319,15 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 		req.Files[i].Path = rel
 		req.Files[i].Name = filepath.Base(rel)
 	}
-	if !a.reserveOfferSlot() {
+	reservation := a.reserveOfferSlot()
+	if reservation == 0 {
 		writeErr(w, http.StatusTooManyRequests, "当前传输请求过多，请稍后重试")
 		return
 	}
-	reservation := true
+	reserved := true
 	defer func() {
-		if reservation {
-			a.releaseOfferSlot()
+		if reserved {
+			a.releaseOfferSlot(reservation)
 		}
 	}()
 	for i := range req.Files {
@@ -351,11 +358,11 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 	if o.FromName == "" {
 		o.FromName = host
 	}
-	if !a.addReservedOffer(o) {
+	if !a.addReservedOffer(reservation, o) {
 		writeErr(w, http.StatusConflict, "传输请求状态冲突，请重新发送")
 		return
 	}
-	reservation = false
+	reserved = false
 
 	if auto {
 		o.decide("accepted")

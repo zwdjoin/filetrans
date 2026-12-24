@@ -384,7 +384,7 @@ func TestReserveOfferSlotCapsConcurrentAdmission(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			if app.reserveOfferSlot() {
+			if app.reserveOfferSlot() != 0 {
 				admitted.Add(1)
 			}
 		}()
@@ -394,7 +394,7 @@ func TestReserveOfferSlotCapsConcurrentAdmission(t *testing.T) {
 		t.Fatalf("admitted reservations = %d, want %d", got, maxPendingOffers)
 	}
 	app.offersMu.Lock()
-	reservations := app.offerReservations
+	reservations := len(app.offerReservations)
 	app.offersMu.Unlock()
 	if reservations != maxPendingOffers {
 		t.Fatalf("stored reservations = %d, want %d", reservations, maxPendingOffers)
