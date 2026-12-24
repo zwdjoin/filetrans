@@ -1,3 +1,5 @@
+> Status snapshot captured 2026-12-24 13:41 UTC. It records GitHub state observed at that time; use the live PR page for later changes.
+
 # MAEF × FileTrans P0-2A 批次最终报告
 
 **原批次报告状态（历史记录）：** 两项授权任务的产品代码在各自记录的 head 完成独立 Review 和 CI；当时两项 PR 均开放。以下历史证据保留不变。
@@ -83,7 +85,7 @@
 - 最新 main `dcd18a23a761050efa7b72b883a17e227985d916` 与 PR #8 source head `754277987df58078e1e16210f4641d6ad49bf2c0` 的 tree 完全一致。PR #8 T1 为测试覆盖和 CI 调用，不含生产实现；该 tree 已由 main 继承，未重复重放。
 - PR #9 原 Head `2591b4210d04ac9a9aded5aa361aae059778f867` 是恢复点。六个后续提交按 `git rebase --onto origin/main 754277987df58078e1e16210f4641d6ad49bf2c0 <branch>` 重建；无冲突且六个 patch 均与原提交等价。随后通过两项 in-scope integrity fixes；当前本地产品 head 为 `c16a55525be3e1829bc71c4306ad4a441ade0d24`。
 - 新 head 的 50 次单测、vet、CGO-disabled build、Kernel E2E、关键上传/持久化/资源测试 50 轮、core race overlay、diff check 已通过；native CGO race 未能运行，原因是 Cloud 缺少系统图形开发包，原始阻断日志保留在 `pr9-rebase-race-native.*`。
-- Historical previous Head `daf6716bb90aa7f7b536da24622efaecf5d079f9` has workflow run `51592986633` terminal SUCCESS (nine build/test jobs; Release skipped). Further docs-only status corrections have been pushed. The latest checked PR Head is `912bd720e7e890b9f1e387bcd98bd775714c8684`, and workflow run `51595022446` is terminal SUCCESS (nine build/test jobs passed; Release skipped). The independent reviewer identified no product blocker but requested the report correction recorded here. Verify current Head, fresh exact-head review, and mergeability before Squash Merge. Merge SHA is available only after GitHub merges the PR.
+- Historical previous Head `daf6716bb90aa7f7b536da24622efaecf5d079f9` has workflow run `51592986633` terminal SUCCESS (nine build/test jobs; Release skipped). Further docs-only status corrections have been pushed. The latest checked PR Head is `7659906f83e8de12465d19b280f732ac68270de7`, and workflow run `51595666936` is terminal SUCCESS (nine build/test jobs passed; Release skipped). The independent reviewer identified no product blocker; this point-in-time report records the corrected status. Verify current Head, fresh exact-head review, and mergeability before Squash Merge. Merge SHA is available only after GitHub merges the PR.
 
 ### Independent review finding and fix
 

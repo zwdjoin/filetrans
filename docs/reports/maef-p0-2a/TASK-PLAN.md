@@ -1,3 +1,5 @@
+> Status snapshot captured 2026-12-24 13:41 UTC. It records GitHub state observed at that time; use the live PR page for later changes.
+
 # P0-2A Frozen Execution Plan
 
 Baseline is `91f34627668a3cc858fc755559b008021f8d48d6` on isolated branch `experiment/filetrans-p0-2a-continuous-dev`.
@@ -21,4 +23,4 @@ PR budget: 2 maximum. No task from Issue #3–#7 is authorized by this batch. Ea
 
 - T1 / Issue #1 is merged through PR #8 at `dcd18a23a761050efa7b72b883a17e227985d916`; its tree matches the original T1 head.
 - T2 / Issue #2 remains in existing PR #9. Six original post-T1 commits were rebased onto current main without patch changes or conflicts. Product fixes for symlink, case and Unicode-normalization aliases are at `c16a55525be3e1829bc71c4306ad4a441ade0d24`; same-directory targets now share a lock based on physical parent identity.
-- Historical snapshot: head `daf6716bb90aa7f7b536da24622efaecf5d079f9` had Actions run `51592986633` success and product review passed at c16. Later docs-only commits are pushed; as of this update PR #9 head is `912bd720e7e890b9f1e387bcd98bd775714c8684`, with Actions run `51595022446` now terminal SUCCESS (nine build/test jobs passed; Release skipped). The independent reviewer reported no product blocker and requested a final status-text correction; this update records it. Obtain fresh exact-head review and verify live mergeability before the authorized squash merge. The existing two-product-PR cap remains unchanged.
+- Historical snapshot: head `daf6716bb90aa7f7b536da24622efaecf5d079f9` had Actions run `51592986633` success and product review passed at c16. Later docs-only commits are pushed; as of this update PR #9 head is `7659906f83e8de12465d19b280f732ac68270de7`, with Actions run `51595666936` now terminal SUCCESS (nine build/test jobs passed; Release skipped). The independent reviewer reported no product blocker; this snapshot records the status correction. Obtain fresh exact-head review of this docs-only head and verify live mergeability before the authorized squash merge. The existing two-product-PR cap remains unchanged.

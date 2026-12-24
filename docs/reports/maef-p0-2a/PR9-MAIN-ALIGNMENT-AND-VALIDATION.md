@@ -1,3 +1,5 @@
+> Status snapshot captured 2026-12-24 13:41 UTC. It records GitHub state observed at that time; use the live PR page for later changes.
+
 # PR #9 Main Alignment and Validation
 
 ## Verified Git state
@@ -61,4 +63,4 @@ The earlier reviewer reported no raw log artifact for its HTTP reproduction; its
 
 At the most recent remote snapshot before this documentation correction, PR #9 was OPEN with Head `daf6716bb90aa7f7b536da24622efaecf5d079f9`, base `main` at `dcd18a23a761050efa7b72b883a17e227985d916`, and GitHub reported mergeable. Actions run `51592986633` for that exact Head reached SUCCESS: nine build/test jobs succeeded and the Release job was SKIPPED for the PR event. The independent product review at `c16a555…` was PASS. The reviewer’s follow-up of `daf6716…` found only stale report wording that still described the push as pending; the product diff was unchanged. This document update corrects that wording.
 
-This documentation record has subsequent docs-only updates; the latest checked live PR Head is `912bd720e7e890b9f1e387bcd98bd775714c8684`, with run `51595022446` terminal SUCCESS (nine build/test jobs passed; Release skipped). The reviewer found no product blocker but requested the status correction recorded here. Recheck live Head, fresh exact-head independent review, and confirm the PR still targets `main` and is mergeable before the authorized squash merge. Do not reuse prior-head CI/review for a new Head. The squash merge SHA is only available from GitHub after merge.
+This documentation record has subsequent docs-only updates; the latest checked live PR Head is `7659906f83e8de12465d19b280f732ac68270de7`, with run `51595666936` terminal SUCCESS (nine build/test jobs passed; Release skipped). The reviewer found no product blocker; this point-in-time status snapshot records its correction. Recheck live Head, fresh exact-head independent review, and confirm the PR still targets `main` and is mergeable before the authorized squash merge. Do not reuse prior-head CI/review for a new Head. The squash merge SHA is only available from GitHub after merge.
