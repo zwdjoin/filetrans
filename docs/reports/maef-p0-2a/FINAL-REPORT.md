@@ -2,7 +2,7 @@
 
 **原批次报告状态（历史记录）：** 两项授权任务的产品代码在各自记录的 head 完成独立 Review 和 CI；当时两项 PR 均开放。以下历史证据保留不变。
 
-**PR #9 集成后续（当前状态）：** PR #8 已于 squash merge 进入 main，merge commit `dcd18a23a761050efa7b72b883a17e227985d916`。PR #9 的 T2/证据提交已重放到当前 main。独立 Review 先后发现 symlink、case-only 和 Unicode 规范等价文件名可绕过字符串锁键。产品提交 `c16a55525be3e1829bc71c4306ad4a441ade0d24` 按实际父目录 `os.SameFile` 共享锁，并保留大小写折叠回退和三类回归测试。该提交的本地完整测试、vet、build、E2E、重点并发测试、core race overlay 和 diff check 通过；原生 CGO Race 因 Cloud 缺少开发库 BLOCKED。最终远端 PR Head 的新 Review/CI、Squash Merge 和 merge SHA 仍待完成。详见 `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`。
+**PR #9 集成后续（当前状态）：** PR #8 已于 squash merge 进入 main，merge commit `dcd18a23a761050efa7b72b883a17e227985d916`。PR #9 的 T2/证据提交已重放到当前 main。独立 Review 先后发现 symlink、case-only 和 Unicode 规范等价文件名可绕过字符串锁键。产品提交 `c16a55525be3e1829bc71c4306ad4a441ade0d24` 按实际父目录 `os.SameFile` 共享锁，保留大小写折叠回退并覆盖三类回归。本地验证通过，原生 CGO Race 因 Cloud 缺少开发库 BLOCKED。最后一次已推送 Head `daf6716bb90aa7f7b536da24622efaecf5d079f9` 的 GitHub Actions run `51592986633` 为 SUCCESS（9 项构建/测试成功，Release 跳过）。产品 Review 在 c16 PASS；Reviewer 对 daf 的复查只指出报告仍写“推送待完成”，此提交更正该状态。此报告提交需再推送并对新 Head 重验 CI/Review。详见 `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`。
 
 ## 1. 授权与实验边界
 
@@ -83,7 +83,7 @@
 - 最新 main `dcd18a23a761050efa7b72b883a17e227985d916` 与 PR #8 source head `754277987df58078e1e16210f4641d6ad49bf2c0` 的 tree 完全一致。PR #8 T1 为测试覆盖和 CI 调用，不含生产实现；该 tree 已由 main 继承，未重复重放。
 - PR #9 原 Head `2591b4210d04ac9a9aded5aa361aae059778f867` 是恢复点。六个后续提交按 `git rebase --onto origin/main 754277987df58078e1e16210f4641d6ad49bf2c0 <branch>` 重建；无冲突且六个 patch 均与原提交等价。随后通过两项 in-scope integrity fixes；当前本地产品 head 为 `c16a55525be3e1829bc71c4306ad4a441ade0d24`。
 - 新 head 的 50 次单测、vet、CGO-disabled build、Kernel E2E、关键上传/持久化/资源测试 50 轮、core race overlay、diff check 已通过；native CGO race 未能运行，原因是 Cloud 缺少系统图形开发包，原始阻断日志保留在 `pr9-rebase-race-native.*`。
-- PR #9 remote currently points to previous review head `d7cd9ecebba77054f9d436d3c0ebb4be7e41f422`; the updated local branch has not yet been pushed. Before push, verify that remote head is unchanged and use `--force-with-lease`. Then wait for fresh CI and independent review on the pushed head before the explicitly authorized Squash Merge. The merge commit SHA remains unknown until GitHub merges the PR.
+- At this report snapshot, the last pushed PR #9 Head is `daf6716bb90aa7f7b536da24622efaecf5d079f9`; workflow run `51592986633` is terminal SUCCESS with nine build/test jobs and a skipped Release job. This documentation correction is a new local follow-up commit; verify daf remains remote before lease-pushing it, then obtain fresh exact-head Review/CI and mergeability before Squash Merge. The merge SHA remains unknown until GitHub merges the PR.
 
 ### Independent review finding and fix
 

@@ -16,3 +16,9 @@ Baseline is `91f34627668a3cc858fc755559b008021f8d48d6` on isolated branch `exper
 - Bound offer-body reads to 30 seconds and an individual upload request to two hours, matching the longest existing client timeout. These limits are code-level protocol guardrails, not new user settings.
 
 PR budget: 2 maximum. No task from Issue #3–#7 is authorized by this batch. Each task gets a separate commit and PR, exact-head test/CI evidence and independent review. No direct main changes or release.
+
+## PR #9 integration follow-up
+
+- T1 / Issue #1 is merged through PR #8 at `dcd18a23a761050efa7b72b883a17e227985d916`; its tree matches the original T1 head.
+- T2 / Issue #2 remains in existing PR #9. Six original post-T1 commits were rebased onto current main without patch changes or conflicts. Product fixes for symlink, case and Unicode-normalization aliases are at `c16a55525be3e1829bc71c4306ad4a441ade0d24`; same-directory targets now share a lock based on physical parent identity.
+- At the last pushed head `daf6716bb90aa7f7b536da24622efaecf5d079f9`, GitHub Actions run `51592986633` succeeded and independent product review passed at c16. This report correction is a new docs-only follow-up; after it is pushed, require fresh exact-head review/CI before the authorized squash merge. The existing two-product-PR cap remains unchanged.
