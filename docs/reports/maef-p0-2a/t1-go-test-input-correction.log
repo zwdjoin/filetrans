@@ -1,0 +1,5 @@
+--- FAIL: TestSaveStreamInvalidResumeOffsetRestartsSafely (0.00s)
+    transfer_upload_test.go:98: 文件未收完（8/3 字节），已保留断点，重新发送可续传
+FAIL
+FAIL	quickpigeon	0.016s
+FAIL

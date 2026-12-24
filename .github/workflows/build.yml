@@ -30,6 +30,7 @@ jobs:
           # 内核回归只测纯逻辑：关闭 cgo 走 gui_stub，不需要 X11 开发库
           CGO_ENABLED: '0'
         run: |
+          go test ./...
           go vet ./...
           go build -o /tmp/qp-core-test .
       - name: 端到端测试
