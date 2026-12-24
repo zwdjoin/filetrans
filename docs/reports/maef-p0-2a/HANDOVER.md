@@ -2,7 +2,7 @@
 
 ## Batch completion state
 
-PR #8 is now merged. PR #9 was rebased onto the exact current main tree. Review at `85fb7b3…` found a P1 data-integrity race through directory symlink aliases; commit `4bf5933cc55d3ad9565a240ee4320500715ac6b7` fixes target lock canonicalization and adds a regression test. Full local tests and E2E pass at that product commit; fresh PR push, independent re-review, terminal CI, and mergeability remain pending. T2 scope remains Issue #2 only; no new product task is authorized.
+PR #8 is now merged. PR #9 was rebased onto the exact current main tree. Independent reviews found P1 data-integrity races through directory symlink aliases and case/Unicode-normalization aliases. Product commit `c16a55525be3e1829bc71c4306ad4a441ade0d24` resolves parent-directory identity with `os.SameFile`, folds fallback keys, and tests all three alias classes. Full local tests and E2E pass at this product commit; native CGO race remains blocked by missing development libraries. The final push, independent re-review, terminal CI and mergeability remain pending. T2 scope remains Issue #2 only.
 
 ## Authority and scope
 
@@ -11,11 +11,11 @@ Maintainer authorization covers Issues #1 and #2, up to two product PRs, in-scop
 ## Current PRs
 
 - T1 / Issue #1: PR #8 https://github.com/zwdjoin/filetrans/pull/8; merged at `dcd18a23a761050efa7b72b883a17e227985d916`. Its merged tree exactly matches source head `754277987df58078e1e16210f4641d6ad49bf2c0`; previous CI run `51472483008` completed successfully after runner-capacity recovery and independent review passed at the source head.
-- T2 / Issue #2: PR #9 https://github.com/zwdjoin/filetrans/pull/9; target base is `main` at `dcd18a23a761050efa7b72b883a17e227985d916`. Original head/recovery point `2591b4210d04ac9a9aded5aa361aae059778f867`; first rebased/docs head `85fb7b30725f7da1206ec04174bafe0a44cf9ffd`; symlink fix product commit `4bf5933cc55d3ad9565a240ee4320500715ac6b7`. Six original post-T1 patches are equivalent and no conflicts occurred. The symlink alias P1 was reproduced by independent review and locally fixed. Remote update, new-head Review/CI and merge remain pending.
+- T2 / Issue #2: PR #9 https://github.com/zwdjoin/filetrans/pull/9; target base is `main` at `dcd18a23a761050efa7b72b883a17e227985d916`. Original head/recovery point `2591b4210d04ac9a9aded5aa361aae059778f867`; previous reviewed/docs head `d7cd9ecebba77054f9d436d3c0ebb4be7e41f422`; current local product head `c16a55525be3e1829bc71c4306ad4a441ade0d24`. Six original post-T1 patches are equivalent and no conflicts occurred. Symlink and case/Unicode-normalization alias P1 findings have in-scope fixes and tests. Remote update, new-head Review/CI and merge remain pending.
 
 ## Exact-head validation
 
-T2 tests, vet, build, kernel E2E, focused same-target/symlink-alias tests (50 runs), core race overlay and diff check passed at `4bf5933…`; native CGO race is blocked by missing development libraries. Logs are in `pr9-symlink-*`, and the independent reviewer’s original P1 finding is described in `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`. Earlier evidence remains in `t2-head-73dd-validation.md` and `t1-*`.
+T2 tests, vet, build, kernel E2E, same-target/symlink/case/Unicode alias tests (50 runs), core race overlay and diff check passed at `c16a555…`; native CGO race is blocked by missing development libraries. Logs are in `pr9-filesystem-id-*`. Earlier review findings and fixes are in `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`; historical evidence remains in `t2-head-73dd-validation.md` and `t1-*`.
 
 ## Resume boundary
 

@@ -1,0 +1,4 @@
+=== RUN   TestSaveStreamConcurrentUnicodeNameAliasesShareDirectoryLock
+--- PASS: TestSaveStreamConcurrentUnicodeNameAliasesShareDirectoryLock (0.10s)
+PASS
+ok  	quickpigeon	0.110s
