@@ -113,7 +113,39 @@ else
   ok "穿越路径被收敛到保存目录内"
 fi
 
-echo "=== 6. multipart 兼容 ==="
+echo "=== 6. 并发落盘与请求体上限 ==="
+head -c 1048576 /dev/urandom > "$WORK/race-a.bin"
+head -c 1048576 /dev/urandom > "$WORK/race-b.bin"
+OID=$(offer "race.bin" 1048576 | offer_id)
+curl -sS -o "$WORK/race-a.out" -w "%{http_code}" -X POST "$BASE/api/upload?offer=$OID" \
+  -H "Content-Type: application/octet-stream" -H "X-QP-Rel: race.bin" -H "X-QP-Offset: 0" \
+  --data-binary "@$WORK/race-a.bin" > "$WORK/race-a.status" &
+RACE_A=$!
+curl -sS -o "$WORK/race-b.out" -w "%{http_code}" -X POST "$BASE/api/upload?offer=$OID" \
+  -H "Content-Type: application/octet-stream" -H "X-QP-Rel: race.bin" -H "X-QP-Offset: 0" \
+  --data-binary "@$WORK/race-b.bin" > "$WORK/race-b.status" &
+RACE_B=$!
+wait "$RACE_A" || true
+wait "$RACE_B" || true
+if [ "$(cat "$WORK/race-a.status")" = "200" ] && [ "$(cat "$WORK/race-b.status")" = "200" ] \
+  && { cmp -s "$WORK/race-a.bin" "$INBOX/race.bin" || cmp -s "$WORK/race-b.bin" "$INBOX/race.bin"; }; then
+  ok "并发同目标上传串行落盘，最终内容与一个完整请求一致"
+else
+  bad "并发同目标上传发生截断、交叉写入或错误响应"
+fi
+
+printf four > "$WORK/too-large.bin"
+OID=$(offer "limited.bin" 3 | offer_id)
+CODE=$(curl -sS -o "$WORK/too-large.out" -w "%{http_code}" -X POST "$BASE/api/upload?offer=$OID" \
+  -H "Content-Type: application/octet-stream" -H "X-QP-Rel: limited.bin" -H "X-QP-Offset: 0" \
+  --data-binary "@$WORK/too-large.bin")
+if [ "$CODE" = "413" ] && [ ! -e "$INBOX/limited.bin" ]; then
+  ok "超过协商大小的请求返回 413，未生成正式文件"
+else
+  bad "超限请求状态或落盘结果不对（HTTP $CODE）"
+fi
+
+echo "=== 7. multipart 兼容 ==="
 rm -rf "$INBOX/相册"
 # 6a 旧客户端：不带路径头，只能按文件名落盘
 OID=$(offer "相册/封面.txt" 13 | offer_id)

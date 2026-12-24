@@ -26,12 +26,74 @@ type OfferFile struct {
 // partialSuffix 未完成文件的临时后缀，同名文件重发时可据此续传
 const partialSuffix = ".qpdownloading"
 
+const (
+	maxOfferBodyBytes    int64 = 4 << 20
+	maxOfferFiles              = 2000
+	maxPendingOffers           = 16
+	maxOfferRecords            = 64
+	maxOfferTotalBytes   int64 = 1 << 40
+	maxRelativePathBytes       = 1024
+	maxPathSegmentBytes        = 255
+	maxConcurrentUploads       = 16
+)
+
+type targetLock struct {
+	mu    sync.Mutex
+	users int
+}
+
+func (a *App) lockTarget(dst string) func() {
+	key, err := filepath.Abs(dst)
+	if err != nil {
+		key = filepath.Clean(dst)
+	}
+	a.targetLocksMu.Lock()
+	if a.targetLocks == nil {
+		a.targetLocks = make(map[string]*targetLock)
+	}
+	lock := a.targetLocks[key]
+	if lock == nil {
+		lock = &targetLock{}
+		a.targetLocks[key] = lock
+	}
+	lock.users++
+	a.targetLocksMu.Unlock()
+
+	lock.mu.Lock()
+	return func() {
+		lock.mu.Unlock()
+		a.targetLocksMu.Lock()
+		lock.users--
+		if lock.users == 0 {
+			delete(a.targetLocks, key)
+		}
+		a.targetLocksMu.Unlock()
+	}
+}
+
+func (a *App) beginUpload() bool {
+	a.uploadsMu.Lock()
+	defer a.uploadsMu.Unlock()
+	if a.uploads >= maxConcurrentUploads {
+		return false
+	}
+	a.uploads++
+	return true
+}
+
+func (a *App) endUpload() {
+	a.uploadsMu.Lock()
+	if a.uploads > 0 {
+		a.uploads--
+	}
+	a.uploadsMu.Unlock()
+}
+
 type targetInfo struct {
 	Dst      string
 	Offset   int64
 	Expected int64
 }
-
 
 type senderInfo struct {
 	ID   string `json:"id"`
@@ -135,16 +197,33 @@ func (o *Offer) decide(st string) bool {
 	return true
 }
 
-func (a *App) addOffer(o *Offer) {
+func (a *App) addOffer(o *Offer) bool {
 	a.offersMu.Lock()
 	defer a.offersMu.Unlock()
-	a.offers[o.ID] = o
 	// 顺手清理 10 分钟前的
+	now := time.Now()
 	for id, x := range a.offers {
-		if time.Since(time.Unix(x.Created, 0)) > 10*time.Minute {
+		if now.Sub(time.Unix(x.Created, 0)) > 10*time.Minute {
 			delete(a.offers, id)
 		}
 	}
+	if a.offers == nil {
+		a.offers = make(map[string]*Offer)
+	}
+	if len(a.offers) >= maxOfferRecords {
+		return false
+	}
+	pending := 0
+	for _, existing := range a.offers {
+		if existing.getStatus() == "pending" {
+			pending++
+		}
+	}
+	if pending >= maxPendingOffers {
+		return false
+	}
+	a.offers[o.ID] = o
+	return true
 }
 
 func (a *App) getOffer(id string) (*Offer, bool) {
@@ -160,28 +239,44 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 405, "method not allowed")
 		return
 	}
+	offerTimedOut, stopOfferTimer := scheduleBodyClose(r.Body, maxOfferBodyTimeout)
+	defer stopOfferTimer()
 	var req struct {
 		From  senderInfo  `json:"from"`
 		Files []OfferFile `json:"files"`
 	}
 	if err := readJSON(r, &req); err != nil {
-		writeErr(w, 400, "bad request")
+		if isClosed(offerTimedOut) {
+			writeErr(w, http.StatusRequestTimeout, "传输请求正文读取超时")
+			return
+		}
+		writeJSONReadError(w, err)
 		return
 	}
 	if len(req.Files) == 0 {
 		writeErr(w, 400, "没有待传输的文件")
 		return
 	}
-	if len(req.Files) > 2000 {
-		writeErr(w, 400, "一次最多 2000 个文件")
+	if len(req.Files) > maxOfferFiles {
+		writeErr(w, 413, fmt.Sprintf("一次最多 %d 个文件", maxOfferFiles))
 		return
 	}
+	var totalSize int64
 	// 规范化相对路径，并算出每个文件落到哪里、能从哪里续传
 	targets := make(map[string]targetInfo, len(req.Files))
 	for i := range req.Files {
+		if req.Files[i].Size < 0 || req.Files[i].Size > maxOfferTotalBytes-totalSize {
+			writeErr(w, 413, "传输总大小不能超过 1 TiB，且文件大小不能为负数")
+			return
+		}
+		totalSize += req.Files[i].Size
 		rel := sanitizeRelPath(req.Files[i].Path)
 		if rel == "" {
 			rel = sanitizeName(req.Files[i].Name)
+		}
+		if !validTransferPath(rel) {
+			writeErr(w, 400, "相对路径超过长度限制")
+			return
 		}
 		req.Files[i].Path = rel
 		req.Files[i].Name = filepath.Base(rel)
@@ -211,7 +306,10 @@ func (a *App) handleOffer(w http.ResponseWriter, r *http.Request) {
 	if o.FromName == "" {
 		o.FromName = host
 	}
-	a.addOffer(o)
+	if !a.addOffer(o) {
+		writeErr(w, 429, "当前传输请求过多，请稍后重试")
+		return
+	}
 
 	if auto {
 		o.decide("accepted")
@@ -270,7 +368,7 @@ func (a *App) handleDecision(w http.ResponseWriter, r *http.Request) {
 		Dir     string `json:"dir"` // 可选：本批保存到这，空则用全局默认目录
 	}
 	if err := readJSON(r, &req); err != nil {
-		writeErr(w, 400, "bad request")
+		writeJSONReadError(w, err)
 		return
 	}
 	o, ok := a.getOffer(req.OfferID)
@@ -298,7 +396,6 @@ func (a *App) handleDecision(w http.ResponseWriter, r *http.Request) {
 }
 
 // ---------------- 文件上传 ----------------
-
 
 func (a *App) handleFiles(w http.ResponseWriter, r *http.Request) {
 	a.filesMu.RLock()
@@ -337,7 +434,10 @@ func (a *App) handleReveal(w http.ResponseWriter, r *http.Request) {
 		var req struct {
 			Name string `json:"name"`
 		}
-		_ = readJSON(r, &req)
+		if err := readJSON(r, &req); err != nil {
+			writeJSONReadError(w, err)
+			return
+		}
 		a.filesMu.RLock()
 		for _, f := range a.files {
 			if f.Name == req.Name {
@@ -430,6 +530,18 @@ func sanitizeRelPath(p string) string {
 	return strings.Join(out, "/")
 }
 
+func validTransferPath(rel string) bool {
+	if rel == "" || len(rel) > maxRelativePathBytes {
+		return false
+	}
+	for _, part := range strings.Split(rel, "/") {
+		if part == "" || len(part) > maxPathSegmentBytes {
+			return false
+		}
+	}
+	return true
+}
+
 // resolveTarget 决定一个相对路径最终落在哪里，以及可以从哪个字节继续。
 // size < 0 表示未知大小，此时不做续传判断。
 func (a *App) resolveTarget(rel string, size int64) (string, int64) {
@@ -441,16 +553,28 @@ func resolveTargetIn(base, rel string, size int64) (string, int64) {
 	dst := filepath.Join(base, filepath.FromSlash(rel))
 	tmp := dst + partialSuffix
 	if size >= 0 {
-		if st, err := os.Stat(tmp); err == nil && st.Size() < size {
-			_ = os.MkdirAll(filepath.Dir(dst), 0o755)
-			return dst, st.Size()
-		}
-		if st, err := os.Stat(dst); err == nil {
-			if st.Size() == size {
+		if st, err := os.Lstat(dst); err == nil {
+			if st.Mode().IsRegular() && st.Size() == size {
 				_ = os.Remove(tmp)
 				return dst, size // 已经完整收过
 			}
-			dst = uniquePathRel(base, rel)
+			if next, nextErr := uniqueUploadTarget(dst, rel); nextErr == nil {
+				dst = next
+			} else {
+				dst = uniquePathRel(base, rel)
+			}
+		} else if partial, err := os.Lstat(tmp); err == nil {
+			if partial.Mode().IsRegular() && partial.Size() < size {
+				_ = os.MkdirAll(filepath.Dir(dst), 0o755)
+				return dst, partial.Size()
+			}
+			// A stale partial at or above the new expected size cannot be resumed
+			// safely. Preserve it and choose another final path.
+			if next, nextErr := uniqueUploadTarget(dst, rel); nextErr == nil {
+				dst = next
+			} else {
+				dst = uniquePathRel(base, rel)
+			}
 		}
 	}
 	_ = os.MkdirAll(filepath.Dir(dst), 0o755)
@@ -476,7 +600,8 @@ func uniquePathRel(dir, rel string) string {
 	return filepath.Join(d, fmt.Sprintf("%s-%d%s", base, time.Now().UnixNano(), ext))
 }
 
-func uniquePath(dir, name string) string {	p := filepath.Join(dir, name)
+func uniquePath(dir, name string) string {
+	p := filepath.Join(dir, name)
 	if _, err := os.Stat(p); os.IsNotExist(err) {
 		return p
 	}
