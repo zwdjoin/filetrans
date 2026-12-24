@@ -1,6 +1,8 @@
 # MAEF × FileTrans P0-2A 批次最终报告
 
-**结果：两项授权任务的产品代码均完成独立 Review 和终态 CI；两项 PR 仍开放、未合并。** PR #9 后续有文档/证据提交，产品代码未变；该后续 head 需要按实时 GitHub 状态单独确认 Review 与 CI。PR 数已达到批次上限 2，因此没有第三个 PR。没有修改 main、关闭 Issue 或发布版本。
+**原批次报告状态（历史记录）：** 两项授权任务的产品代码在各自记录的 head 完成独立 Review 和 CI；当时两项 PR 均开放。以下历史证据保留不变。
+
+**PR #9 集成后续（当前状态）：** PR #8 已于 squash merge 进入 main，merge commit `dcd18a23a761050efa7b72b883a17e227985d916`。PR #9 的六个 T2/证据提交已从 T1 原始 head 之后重放到当前 main；新本地 head `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2` 的本地门禁通过，原生 CGO Race 因 Cloud 缺失 X11/Xft 等开发库标记 BLOCKED。PR #9 远端推送、该 head 的新 Review/CI、Squash Merge 和 merge SHA 仍待完成。详见 `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`；未完成的门禁不会因下文历史成功记录而豁免。
 
 ## 1. 授权与实验边界
 
@@ -75,3 +77,10 @@
 - T2 最终 head 73dd 精确验证：`t2-head-73dd-validation.md` 与 `t2-head-73dd-*` 日志/退出码。
 - 独立评审：PR #8 评论记录、PR #9 评论记录。
 - GitHub CI：PR #8 run `51472483008`，PR #9 run `51492410479`。
+
+## 7. PR #9 与 main 对齐后续
+
+- 最新 main `dcd18a23a761050efa7b72b883a17e227985d916` 与 PR #8 source head `754277987df58078e1e16210f4641d6ad49bf2c0` 的 tree 完全一致。PR #8 T1 为测试覆盖和 CI 调用，不含生产实现；该 tree 已由 main 继承，未重复重放。
+- PR #9 原 Head `2591b4210d04ac9a9aded5aa361aae059778f867` 是本次恢复点。六个后续提交按 `git rebase --onto origin/main 754277987df58078e1e16210f4641d6ad49bf2c0 <branch>` 重建；无冲突且六个 patch 均与原提交等价。本地 Head 是 `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2`。
+- 新 head 的 50 次单测、vet、CGO-disabled build、Kernel E2E、关键上传/持久化/资源测试 50 轮、core race overlay、diff check 已通过；native CGO race 未能运行，原因是 Cloud 缺少系统图形开发包，原始阻断日志保留在 `pr9-rebase-race-native.*`。
+- PR #9 尚未远端更新。必须在 push 前核对远端仍为原恢复点，使用 `--force-with-lease`，并等待新 Head 的所有必需 CI 终态及独立 Review 后再按维护者当前明确授权 Squash Merge。merge commit SHA 需在合并后从 GitHub 记录；当前未知。

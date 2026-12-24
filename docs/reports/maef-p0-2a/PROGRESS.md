@@ -1,6 +1,15 @@
 # MAEF P0-2A Progress
 
-## Current batch state
+## PR #9 main alignment follow-up
+
+- GitHub now confirms PR #8 is MERGED at `dcd18a23a761050efa7b72b883a17e227985d916`; this is current `origin/main`.
+- PR #9 original live head `2591b4210d04ac9a9aded5aa361aae059778f867` was recorded as the recovery point. In isolated worktree `/workspace/filetrans-p0-2a`, six post-T1 commits were rebased onto `dcd18a2…`; all six patches are unchanged by `range-diff`, no conflicts occurred, and the PR #8 head tree equals the squash merge tree.
+- Rebased local PR #9 head: `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2`. T1 tests are inherited from main; no PR #8 commit was replayed. Current diff is T2 plus its existing evidence/documentation.
+- Local verification at `b3a91a9…`: 50-run unit tests, vet, `CGO_ENABLED=0` build, core build, Kernel E2E, focused upload/persistence/resource tests (50 runs), GUI-overlay core race test and diff check PASS. Native CGO race is BLOCKED by missing Xft/X11/fontconfig/Xrender development libraries; original invocation failures and corrected logs are retained in `pr9-rebase-*`.
+- Push, fresh exact-head independent review, all required GitHub CI checks, and mergeability are still pending. PR #9 has not yet been updated or merged. Do not reuse older-head CI or review as final evidence.
+- Full integration evidence: `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`.
+
+## Original batch state (historical)
 
 - Authorization: maintainer batch authorization in this Codex conversation, limited to FileTrans Issues #1 and #2 and at most two product PRs. MAEF Skill/Runtime 0.5.2 were not upgraded.
 - Verified baseline `origin/main`: `91f34627668a3cc858fc755559b008021f8d48d6`; current `origin/main` remains that SHA. No main write or release occurred.
