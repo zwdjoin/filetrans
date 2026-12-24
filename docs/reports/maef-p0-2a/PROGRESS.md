@@ -7,8 +7,8 @@
 - T1 Issue #1: implementation, exact-head independent review and terminal CI complete at `754277987df58078e1e16210f4641d6ad49bf2c0`. PR #8 is open and unmerged. Run `51472483008` is success after a hosted-runner-capacity rerun; nine build/test checks succeeded and the Release check was skipped.
 - T2 Issue #2: selected and auto-approved under the same batch authorization. PR #9 is stacked on PR #8 and open/unmerged. Final product-code head `73dd57c70bb7b185570c27bc0efcf43863878fc7`; check the live PR head before resuming because documentation evidence may advance it. product commits include `691ac8929219d1f75fa471fdcd3eb948d21be7a8`, `892ced66e3894d2a2b5755a85911c42dbf22e39f`, and `73dd57c70bb7b185570c27bc0efcf43863878fc7`. Follow-up changes reserve pending-offer capacity before filesystem work and make reservation release request-specific.
 - T2 exact-head independent review: PASS, no actionable blockers, recorded in PR #9 comment `https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438`.
-- T2 exact-head GitHub Actions run `51492410479`: completed success; nine checks passed and the Release check was skipped. Exact head `73dd57c…` was confirmed on every check.
-- PR budget is exhausted at two. Both tasks have reached implementation, review and CI completion for this batch, but neither PR is merged and neither Issue is closed. Stop batch work here; no third PR or unrelated Issue work is authorized.
+- T2 product-code GitHub Actions run `51492410479`: completed success at `73dd57c…`; nine checks passed and Release was skipped. Later docs/evidence commits do not change `quickpigeon/`, but require live-head CI/review re-check before final batch closure.
+- PR budget is exhausted at two. T1 and T2 product changes have passed review/CI at their recorded product heads. PR #9 has a docs-only evidence follow-up; verify the latest live head has terminal CI and matching review before final closure. Neither PR is merged and neither Issue is closed. No third PR or unrelated Issue work is authorized.
 
 ## T1 evidence
 
@@ -41,7 +41,7 @@ Initial local commands that hit the `/usr/bin/go` wrapper, an E2E command from t
 | Host session identity / token count | UNKNOWN / unavailable |
 | Duplicate implementation | 0 observed after open PR checks |
 | Follow-up implementation fixes | 2 in-scope T2 reservation fixes before the final CI run |
-| Final local tests / CI | PASS at exact final heads for both PRs |
+| Final local tests / product-head CI | PASS at the recorded product-code heads; latest docs-only PR #9 head still needs live CI/review confirmation |
 | Premature successful close | 0; batch stops at the authorized two-PR limit with PRs open |
 | Host automatic wake/scheduling | Not observed; no such capability is claimed |
 

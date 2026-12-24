@@ -1,6 +1,6 @@
 # MAEF × FileTrans P0-2A 批次最终报告
 
-**结果：两个授权任务均完成实现、独立 Review 和终态 CI；两项 PR 仍开放、未合并。** PR 数已达到批次上限 2，因此本批停止。没有修改 main、关闭 Issue 或发布版本。
+**结果：两项授权任务的产品代码均完成独立 Review 和终态 CI；两项 PR 仍开放、未合并。** PR #9 后续有文档/证据提交，产品代码未变；该后续 head 需要按实时 GitHub 状态单独确认 Review 与 CI。PR 数已达到批次上限 2，因此没有第三个 PR。没有修改 main、关闭 Issue 或发布版本。
 
 ## 1. 授权与实验边界
 
@@ -27,7 +27,7 @@
 - **实施范围：** `quickpigeon/main.go`、`transfer.go`、`transfer_upload.go`、测试及 E2E。实现目标路径锁、同目标完成请求幂等与 offset 冲突保护、同步/关闭后 final rename、offer 与上传请求/路径/文件数/总大小/并发数/保留记录/请求时长限制、multipart 兼容。PR 说明列出各上限与具体行为。
 - **实现过程：** 初始产品提交 `691ac8929219d1f75fa471fdcd3eb948d21be7a8` 后，又提交两项范围内修复：`892ced66e3894d2a2b5755a85911c42dbf22e39f` 在文件系统工作前预留 offer 容量；`73dd57c70bb7b185570c27bc0efcf43863878fc7` 令预留 token 按请求区分，避免并发请求释放彼此预留。没有新增 PR。
 - **最终产品 head：** `73dd57c70bb7b185570c27bc0efcf43863878fc7`。
-- **PR：** [#9 — fix: harden concurrent upload persistence and limits](https://github.com/zwdjoin/filetrans/pull/9)，base 为 PR #8 的精确 head `754277987df58078e1e16210f4641d6ad49bf2c0`，目前 OPEN、未合并。
+- **PR：** [#9 — fix: harden concurrent upload persistence and limits](https://github.com/zwdjoin/filetrans/pull/9)，base 为 PR #8 的精确 head `754277987df58078e1e16210f4641d6ad49bf2c0`，目前 OPEN、未合并。`73dd57c…` 是最后一个产品代码 head；后续提交只更新报告/证据，不改 `quickpigeon/`。
 - **最终 head 本地验证：** `/workspace/.cloud-build-tools/go/bin/go` Go 1.22.12：
   - `CGO_ENABLED=0 go test -count=50 ./...` — PASS，exit 0。
   - `CGO_ENABLED=0 go vet ./...` — PASS，exit 0。
@@ -36,7 +36,7 @@
   - race detector + 临时 GUI overlay — PASS，exit 0；该 overlay 只验证 core，不验证 native GUI。没有 GUI 代码修改。
   - `git diff 754277987df58078e1e16210f4641d6ad49bf2c0..73dd57c70bb7b185570c27bc0efcf43863878fc7 --check` — PASS。
 - **独立 Review：** 独立 reviewer 对完整 PR #9 diff 在 head `73dd57c70bb7b185570c27bc0efcf43863878fc7` 给出 PASS、无阻塞发现。评审涵盖写集、request-specific offer reservation、same-target 锁、落盘不变式、资源边界、multipart 与测试。追溯评论：[PR #9 独立评审记录](https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438)。这不是正式 GitHub 账户审批，也不是合并授权。
-- **GitHub CI：** run `51492410479`，所有检查绑定 head `73dd57c70bb7b185570c27bc0efcf43863878fc7`。终态为 9 个构建/测试检查 PASS、Release 检查 SKIPPED。
+- **GitHub CI：** run `51492410479`，所有检查绑定产品代码 head `73dd57c70bb7b185570c27bc0efcf43863878fc7`。该 run 终态为 9 个构建/测试检查 PASS、Release 检查 SKIPPED。文档提交会创建新 PR head；新 head 的检查必须以 PR 页面实时状态为准，不能沿用旧 head 的 CI 作为证明。
 - **环境调用问题：** 该 Cloud 会话默认 `/usr/bin/go` 仍返回 `Go: Unknown option`；实际 SDK 已在用户目录可用，通过 `source /workspace/.cloud-build-tools/env.sh` 调用，没有更改系统安装。第一次测试/ vet 用错 Go wrapper、第一次 E2E 从错误目录启动、第一次 race overlay 缺 GUI entry shim 的失败证据均保留；更正后的精确 head 命令通过。详见 `t2-head-73dd-validation.md` 和相邻日志。
 
 ## 4. 连续执行与指标
@@ -62,7 +62,7 @@
 ## 5. 最终门禁与停止状态
 
 - 两项实现均限制在冻结范围；最终 T2 写集与授权路径相符，Review 与 CI 均针对最终产品 head。
-- PR #8 与 PR #9 都保持 OPEN、未合并；GitHub Issue #1/#2 均保持开放，等待维护者集成及产品验收。
+- PR #8 与 PR #9 都保持 OPEN、未合并；GitHub Issue #1/#2 均保持开放，等待维护者集成及产品验收。PR #9 文档/证据更新后，只有在该最新 PR head 的独立 Review 与 CI 终结通过后才可将批次标为 PR 门禁完成。
 - PR 配额 2/2 已满，达到授权停止条件。本批不再创建 PR，不合并到 main，不关闭 Issue，不发布正式版本。
 - 如后续在现有 PR 出现 Review/CI 意见，可在对应授权分支修复并重复门禁；不能开启第三个 PR 或扩展到 Issue #3–#7。
 
