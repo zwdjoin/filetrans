@@ -38,8 +38,10 @@ const (
 )
 
 type targetLock struct {
-	mu    sync.Mutex
-	users int
+	mu         sync.Mutex
+	users      int
+	key        string
+	parentInfo os.FileInfo
 }
 
 // targetLockKey resolves symlinks in the destination's parent. Different
@@ -82,13 +84,25 @@ func targetLockKey(dst string) string {
 
 func (a *App) lockTarget(dst string) func() {
 	key := targetLockKey(dst)
+	parentInfo, _ := os.Stat(filepath.Dir(dst))
 	a.targetLocksMu.Lock()
 	if a.targetLocks == nil {
 		a.targetLocks = make(map[string]*targetLock)
 	}
 	lock := a.targetLocks[key]
+	if lock == nil && parentInfo != nil {
+		// Lock by the actual parent directory as well as by the lexical target.
+		// Filesystems may treat distinct Unicode/case spellings as one basename,
+		// which cannot be detected reliably from path strings alone.
+		for _, candidate := range a.targetLocks {
+			if candidate.parentInfo != nil && os.SameFile(parentInfo, candidate.parentInfo) {
+				lock = candidate
+				break
+			}
+		}
+	}
 	if lock == nil {
-		lock = &targetLock{}
+		lock = &targetLock{key: key, parentInfo: parentInfo}
 		a.targetLocks[key] = lock
 	}
 	lock.users++
@@ -100,7 +114,7 @@ func (a *App) lockTarget(dst string) func() {
 		a.targetLocksMu.Lock()
 		lock.users--
 		if lock.users == 0 {
-			delete(a.targetLocks, key)
+			delete(a.targetLocks, lock.key)
 		}
 		a.targetLocksMu.Unlock()
 	}

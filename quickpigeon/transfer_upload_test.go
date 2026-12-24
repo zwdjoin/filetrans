@@ -47,10 +47,14 @@ func (r *failingReader) Read(p []byte) (int, error) {
 	return 0, io.EOF
 }
 
-func testOffer(dst string, expected int64) *Offer {
+func testOfferPath(dst, rel string, expected int64) *Offer {
 	return &Offer{targets: map[string]targetInfo{
-		"file.bin": {Dst: dst, Expected: expected},
+		rel: {Dst: dst, Expected: expected},
 	}}
+}
+
+func testOffer(dst string, expected int64) *Offer {
+	return testOfferPath(dst, "file.bin", expected)
 }
 
 func TestSaveStreamCompleteAndIncomplete(t *testing.T) {
@@ -306,6 +310,52 @@ func TestTargetLockKeyCaseAliasesShareLock(t *testing.T) {
 	upper := filepath.Join(dir, "FILE.BIN")
 	if targetLockKey(lower) != targetLockKey(upper) {
 		t.Fatalf("case aliases have different lock keys: %q != %q", targetLockKey(lower), targetLockKey(upper))
+	}
+}
+
+func TestSaveStreamConcurrentUnicodeNameAliasesShareDirectoryLock(t *testing.T) {
+	dir := t.TempDir()
+	app := &App{}
+	firstTarget := filepath.Join(dir, "é.bin")
+	secondTarget := filepath.Join(dir, "e\u0301.bin")
+	firstStarted := make(chan struct{})
+	releaseFirst := make(chan struct{})
+	firstDone := make(chan error, 1)
+	go func() {
+		_, err := app.saveStream(testOfferPath(firstTarget, "é.bin", 5), "é.bin", &blockingReader{
+			started: firstStarted, release: releaseFirst, data: []byte("first"),
+		}, "sender", "127.0.0.1", "0", false, true)
+		firstDone <- err
+	}()
+	select {
+	case <-firstStarted:
+	case <-time.After(time.Second):
+		t.Fatal("first Unicode-name upload did not start reading")
+	}
+
+	secondStarted := make(chan struct{})
+	secondDone := make(chan error, 1)
+	go func() {
+		_, err := app.saveStream(testOfferPath(secondTarget, "e\u0301.bin", 5), "e\u0301.bin", &blockingReader{
+			started: secondStarted, release: closedSignal(), data: []byte("world"),
+		}, "sender", "127.0.0.1", "0", false, true)
+		secondDone <- err
+	}()
+	select {
+	case <-secondStarted:
+		close(releaseFirst)
+		<-firstDone
+		<-secondDone
+		t.Fatal("Unicode-equivalent basename entered the body before the first target completed")
+	case <-time.After(100 * time.Millisecond):
+	}
+
+	close(releaseFirst)
+	if err := <-firstDone; err != nil {
+		t.Fatal(err)
+	}
+	if err := <-secondDone; err != nil {
+		t.Fatal(err)
 	}
 }
 
