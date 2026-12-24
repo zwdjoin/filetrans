@@ -7,7 +7,7 @@
 - Rebased local PR #9 head: `b3a91a9f7830a6ec35af772ec81c8f7db5501dd2`. T1 tests are inherited from main; no PR #8 commit was replayed. Current diff is T2 plus its existing evidence/documentation.
 - Local verification at `b3a91a9…`: 50-run unit tests, vet, `CGO_ENABLED=0` build, core build, Kernel E2E, focused upload/persistence/resource tests (50 runs), GUI-overlay core race test and diff check PASS. Native CGO race is BLOCKED by missing Xft/X11/fontconfig/Xrender development libraries; original invocation failures and corrected logs are retained in `pr9-rebase-*`.
 - Independent reviews found P1 same-file races through directory symlink aliases and case/Unicode-normalization aliases at earlier heads. Product commits `4bf5933…` and `c16a55525be3e1829bc71c4306ad4a441ade0d24` canonicalize symlink parents, fold case in fallback keys, and share active locks by `os.SameFile` parent-directory identity; regression tests cover symlink, case and composed/decomposed Unicode names. At `c16a555…`, the full 50-run suite, focused alias tests (50 runs), vet, core build, E2E, core race overlay and diff check passed. Native CGO race remains BLOCKED by missing libraries. Evidence is in `pr9-filesystem-id-*`.
-- The previous remote PR #9 Head `daf6716bb90aa7f7b536da24622efaecf5d079f9` has Actions run `51592986633` SUCCESS (nine build/test jobs; Release skipped). Product review passed at `c16a555…`; the reviewer flagged stale status wording, corrected in this follow-up. This snapshot is at local commit `ddba332bcc8b8542afd110fe9b2770c65082ad0a`; the live PR Head and exact-head CI/review must be rechecked before merge.
+- Historical remote head `daf6716bb90aa7f7b536da24622efaecf5d079f9` has Actions run `51592986633` SUCCESS (nine build/test jobs; Release skipped). Product review passed at `c16a555…`. Subsequent docs-only status corrections have been pushed; as of this entry the live PR head is `912bd720e7e890b9f1e387bcd98bd775714c8684`, run `51595022446` is terminal SUCCESS (nine build/test jobs passed; Release skipped). The independent reviewer reported no product blocker and requested a status-text correction, recorded in this documentation update. Obtain a fresh exact-head review before merge.
 - Full integration evidence: `PR9-MAIN-ALIGNMENT-AND-VALIDATION.md`.
 
 ## Original batch state (historical)
@@ -18,7 +18,7 @@
 - T2 Issue #2: selected and auto-approved under the same batch authorization. PR #9 is stacked on PR #8 and open/unmerged. Final product-code head `73dd57c70bb7b185570c27bc0efcf43863878fc7`; check the live PR head before resuming because documentation evidence may advance it. product commits include `691ac8929219d1f75fa471fdcd3eb948d21be7a8`, `892ced66e3894d2a2b5755a85911c42dbf22e39f`, and `73dd57c70bb7b185570c27bc0efcf43863878fc7`. Follow-up changes reserve pending-offer capacity before filesystem work and make reservation release request-specific.
 - T2 exact-head independent review: PASS, no actionable blockers, recorded in PR #9 comment `https://github.com/zwdjoin/filetrans/pull/9#issuecomment-8024023438`.
 - T2 product-code GitHub Actions run `51492410479`: completed success at `73dd57c…`; nine checks passed and Release was skipped. Later docs/evidence commits do not change `quickpigeon/`, but require live-head CI/review re-check before final batch closure.
-- PR budget is exhausted at two. T1 and T2 product changes have passed review/CI at their recorded product heads. PR #9 has a docs-only evidence follow-up; verify the latest live head has terminal CI and matching review before final closure. Neither PR is merged and neither Issue is closed. No third PR or unrelated Issue work is authorized.
+- PR budget is exhausted at two. T1 and T2 product changes have passed review/CI at their recorded product heads. PR #9 has docs-only evidence follow-ups; the latest checked head `912bd720e7e890b9f1e387bcd98bd775714c8684` still needs terminal CI and final exact-head review before closure. Neither PR is merged and neither Issue is closed. No third PR or unrelated Issue work is authorized.
 
 ## T1 evidence
 
@@ -51,7 +51,7 @@ Initial local commands that hit the `/usr/bin/go` wrapper, an E2E command from t
 | Host session identity / token count | UNKNOWN / unavailable |
 | Duplicate implementation | 0 observed after open PR checks |
 | Follow-up implementation fixes | 2 in-scope T2 reservation fixes before the final CI run |
-| Final local tests / product-head CI | PASS at the recorded product-code heads; latest docs-only PR #9 head still needs live CI/review confirmation |
+| Final local tests / product-head CI | PASS at the recorded product-code heads; PR #9 docs-only head `912bd720e7e890b9f1e387bcd98bd775714c8684` has terminal CI success; fresh review of this report correction remains required |
 | Premature successful close | 0; batch stops at the authorized two-PR limit with PRs open |
 | Host automatic wake/scheduling | Not observed; no such capability is claimed |
 
