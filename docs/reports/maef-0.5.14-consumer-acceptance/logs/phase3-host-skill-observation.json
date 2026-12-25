@@ -13,7 +13,9 @@
     "fresh_agent_skills_read_bytes": 5112,
     "fresh_agent_skills_read_sha256": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
     "current_session_skill_cache_was_stale_before_refresh": true,
-    "automatic_load_telemetry": "UNKNOWN"
+    "automatic_load_telemetry": "UNKNOWN",
+    "post_update_includes_cloud_sibling_directory": true,
+    "onboarding_remains_native": true
   },
   "cloud": {
     "plugin_id": "plugins_6b2e2f2828788191b29755ed71dd2b59",
@@ -25,6 +27,9 @@
     "skills_registry_discovered": false,
     "fresh_agent_discovered": false,
     "manual_plugin_page": "Redirected to ChatGPT login in this cloud browser; no install/enable control was observable without sign-in",
-    "root_cause": "UNKNOWN: saved private plugin is not listed by the current Skill registry; platform install/registration route not verified"
+    "root_cause": "UNKNOWN: saved private plugin is not listed by the current Skill registry; platform install/registration route not verified",
+    "separate_plugin_account_readback_matches_skill_payload": true,
+    "separate_plugin_file_count": 9,
+    "separate_plugin_missing_paths": []
   }
 }

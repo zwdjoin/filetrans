@@ -33,8 +33,9 @@ MAEF Python 环境为 `/workspace/filetrans-maef-0.5.14-venv`，CLI 输出 `maef
 | 固定源码 | `maef-0.5.14-fixed/skills/maef-native-development/SKILL.md` | 0.5.14 / c475a814… | `213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55` | SOURCE_MATCH |
 | wheel 安装 | `/workspace/filetrans-maef-0.5.14-venv/share/maef/skills/maef-native-development/SKILL.md` | 0.5.14 | 同上 | PACKAGE_MATCH / installed copy |
 | Native Skill ZIP | `maef-assets/maef-skill.zip` | 0.5.14 | 包 SHA `23eed988ac1c6bd61049f77c4929ecffe06afed0a7eba6df413da3b512f5b6c6` | PACKAGE_MATCH |
-| Native Plugin ZIP | `maef-assets/maef-plugin.zip` | 0.5.14 | 包 SHA `d38e91a6ceb9b2354d86782c86ffca3520f47e5e4bc293b75ce943d1ca0b9027` | PACKAGE_MATCH |
-| Managed private plugin | ID `plugins_6b0ebdf2b2e48191b42ba2ddd3359319`; release `splugrel_6b2e2c973e1881918131903f8c5dab26` | `0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef` | post-update Native subtree byte-matches source | Updated/read back |
+| Native Plugin ZIP | `maef-assets/maef-plugin.zip` | 0.5.14 | 包 SHA `d38e91a6ceb9b2354d86782c86ffca3520f47e5e4bc293b75ce943d1ca0b9027`; 20 members, Native present, Cloud absent | PACKAGE_MATCH |
+| Managed plugin update archive | `evidence/maef-plugin-update-0.5.14.zip` | 0.5.14 | SHA `300b7dd2935c9146c4f8038a88b547c01f7aa1df66a5100f3d988e3de7501ef5`; 28 members, Native and Cloud as separate sibling paths | Input to existing plugin update |
+| Managed private plugin | ID `plugins_6b0ebdf2b2e48191b42ba2ddd3359319`; release `splugrel_6b2e2c973e1881918131903f8c5dab26` | `0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef` | post-update Native and Cloud sibling skill trees byte-match their respective sources; Native onboarding remains unchanged | Updated/read back |
 | Fresh Agent catalog/read | `maef:maef-native-development` | Skill resource from private plugin | same SHA; 5,112 bytes | DISCOVERED and explicitly read |
 
 The prior Native managed plugin was 0.5.2-era content (Native SKILL SHA `1ea183eaff3222d44b9a0d90b4b5abc41f4e6a391d341ec6faebbe947c91995a`). The same plugin identity was updated to the fixed 0.5.14 release. Pre/post account snapshots are preserved in `evidence/managed-maef-plugin-before/` and `evidence/managed-maef-plugin-after/`. A fresh Agent sees the new SHA. The current Session had a stale earlier Skill snapshot before refresh; automatic-load telemetry and precedence among all host caches remain UNKNOWN. Explicit fresh-Agent `skills.read` is proven, but no platform event proves an automatic load before invocation.
@@ -43,10 +44,11 @@ The prior Native managed plugin was 0.5.2-era content (Native SKILL SHA `1ea183e
 |---|---|---|---|---|
 | 固定源码 | `maef-0.5.14-fixed/skills/develop-cloud-environment/SKILL.md` | 0.5.14 / c475a814… | `43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3` | SOURCE_MATCH |
 | Cloud Skill ZIP | `maef-assets/develop-cloud-environment-skill.zip` | 0.5.14 | 包 SHA `72ff0ac4652a1ca7c113233b3254575f8dafc8666aee7a0632ae52a6f956bc7f` | Package audit PASS |
-| 私有插件包 | ID `plugins_6b2e2f2828788191b29755ed71dd2b59`; release `splugrel_6b2e2f28e0e08191bb06750e99281e1a` | `0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b` | account readback matched source | Saved in private Plugin Creator account |
+| Cloud-only plugin archive | `evidence/maef-cloud-environment-plugin-0.5.14.zip` | 0.5.14 | SHA `090a1e4ac4eb426ecf894130d2853971a2e220b25717a8226302d9478fded1f3`; 8 members, Cloud present, Native absent | Separate plugin creation input |
+| Cloud-only 私有插件 | ID `plugins_6b2e2f2828788191b29755ed71dd2b59`; release `splugrel_6b2e2f28e0e08191bb06750e99281e1a` | `0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b` | all 7 skill files byte-match source; manifest name/version/onboarding checked | Saved/read back in private Plugin Creator account |
 | Host Skills catalog | expected `develop-cloud-environment` | current/fresh Agent | no matching entry | NOT DISCOVERED |
 
-A separate Cloud plugin was created to preserve the Native plugin onboarding path and avoid merging the Cloud Skill into Native. `skills.list` did not expose it in this or a fresh Agent. Opening the private plugin URL in the Cloud browser redirected to ChatGPT login; no install/enable UI was observable without sign-in. This observation is specific to this browser session. The package being saved is not treated as host installation or discovery. Whether the platform offers an alternate installation/registration route is UNKNOWN.
+The audited release ZIP `maef-assets/maef-plugin.zip` contains the Native Skill only. The user-authorized managed-plugin update archive `evidence/maef-plugin-update-0.5.14.zip` included Native and Cloud in separate sibling directories; it preserved the Native onboarding path and did not merge Cloud content into the Native Skill. The updated existing `maef` plugin readback contains those sibling trees. Because the host catalog did not expose the Cloud sibling, a second Cloud-only private plugin was also created. Its account readback lists 9 files, has no missing paths, and a byte comparison confirms all 7 Cloud Skill files match fixed source; plugin metadata identifies the separate plugin name/version and Cloud onboarding path. `skills.list` still did not expose this plugin in this or a fresh Agent. Opening the private plugin URL in the Cloud browser redirected to ChatGPT login; no install/enable UI was observable without sign-in. This observation is specific to this browser session. Account storage/readback is not treated as host installation or discovery. Whether the platform offers an alternate installation/registration route is UNKNOWN.
 
 ## 4. FileTrans 项目状态恢复
 
@@ -72,7 +74,7 @@ The actual Task API test used a dedicated fixture repository at `/workspace/maef
 
 | Check | Result | Evidence |
 |---|---|---|
-| Two independent Agent instances | PASS | Each independently acted on assigned fixture task/worktree |
+| Distinct spawned Agent identities | PASS at tool level; host Session IDs UNKNOWN | Two distinct collaboration Agent IDs and task assignments are recorded in `evidence/phase3-agent-run-attribution.md` |
 | Distinct Worktrees and commits | PASS | A `15ce028…` and B `61c90d…`, each one unique marker, separate branches |
 | Independent task leases | PASS | P3-A and P3-B each received token 1 and reached RUNNING/revision 3 |
 | Same task lease race | PASS for tested race | One accepted at revision 2/token 1; other rejected revision conflict; one lease event/row |
@@ -85,7 +87,7 @@ The actual Task API test used a dedicated fixture repository at `/workspace/maef
 | Valid Test Record `verify`/`finish` and lease release | UNKNOWN | No Progress Test Record was created; fixture tasks deliberately remain RUNNING, not DONE |
 | File-system host write barrier | UNKNOWN / outside this Task API test | No universal shell interception was claimed or tested |
 
-Exact commands, exit codes, event details, marker SHAs and database hash are in `logs/phase3-task-api-race-and-fencing.md`, `logs/phase3-task-api-db-snapshot.json`, and the `phase3-*` logs. The test covers one simultaneous same-task race, not a statistical repeated race suite. This is real concurrent API invocation by two independent Agent instances, but not production multi-user load testing.
+Exact commands, exit codes, event details, marker SHAs and database hash are in `logs/phase3-task-api-race-and-fencing.md`, `logs/phase3-task-api-db-snapshot.json`, and the `phase3-*` logs. The test covers one simultaneous same-task race, not a statistical repeated race suite. The two direct collaboration Agent IDs invoked the same-task race concurrently; the host exposed no Session IDs. This is not production multi-user load testing.
 
 ## 6. SQLite 边界
 

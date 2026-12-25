@@ -1,0 +1,64 @@
+{
+  "plugin_id": "plugins_6b2e2f2828788191b29755ed71dd2b59",
+  "plugin_name": "maef-cloud-environment",
+  "release_id": "splugrel_6b2e2f28e0e08191bb06750e99281e1a",
+  "version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+  "scope": "USER",
+  "discoverability": "PRIVATE",
+  "file_count": 9,
+  "missing_paths": [],
+  "checks": {
+    "skills/develop-cloud-environment/MAEF_VERSION.json": {
+      "bytes": 371,
+      "account_sha256": "ad9f35acc9bb5b590b5976b3c85203a16ac2b3525fa63a94de0dd2bc9f63a611",
+      "source_sha256": "ad9f35acc9bb5b590b5976b3c85203a16ac2b3525fa63a94de0dd2bc9f63a611",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/SKILL.md": {
+      "bytes": 6833,
+      "account_sha256": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3",
+      "source_sha256": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/agents/openai.yaml": {
+      "bytes": 349,
+      "account_sha256": "f2df67227f2279e66fb2971d1798ecddd67d22eadf1981da3c5eb435ff18dda2",
+      "source_sha256": "f2df67227f2279e66fb2971d1798ecddd67d22eadf1981da3c5eb435ff18dda2",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/references/environment-architecture.md": {
+      "bytes": 1879,
+      "account_sha256": "ff7fc33e7acb21603a5250a2f07a2cee5710b5c80ec1b4cd152d8cd777ece702",
+      "source_sha256": "ff7fc33e7acb21603a5250a2f07a2cee5710b5c80ec1b4cd152d8cd777ece702",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/references/setup-and-persistence.md": {
+      "bytes": 1593,
+      "account_sha256": "06c4239b19b53e46cc183b27bf2cc93c74861609664719c9835a9c23925e3c91",
+      "source_sha256": "06c4239b19b53e46cc183b27bf2cc93c74861609664719c9835a9c23925e3c91",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/references/troubleshooting.md": {
+      "bytes": 2199,
+      "account_sha256": "bb19d1bf8027ca4403d01ab2674fb0dc6279f4d6479b487fdfaa2bd6caa89040",
+      "source_sha256": "bb19d1bf8027ca4403d01ab2674fb0dc6279f4d6479b487fdfaa2bd6caa89040",
+      "matches": true
+    },
+    "skills/develop-cloud-environment/sync.json": {
+      "bytes": 849,
+      "account_sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+      "source_sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+      "matches": true
+    },
+    ".codex-plugin/plugin.json": {
+      "bytes": 1125,
+      "account_sha256": "bcf51522b781c066ab9d10df536e4274b84b794b82d7a9e51eae722bfa5c88b4",
+      "source_sha256": null,
+      "matches": true
+    }
+  },
+  "plugin_manifest_sha256": "cb6a4a7d9422ac74589fbcb77df47b09649127c2d08de9f10c282b4a0fcb4c57",
+  "plugin_manifest_matches_name_version_and_cloud_onboarding": true,
+  "all_skill_payload_matches_source": true,
+  "compat_onboarding_points_to_cloud_skill": true
+}

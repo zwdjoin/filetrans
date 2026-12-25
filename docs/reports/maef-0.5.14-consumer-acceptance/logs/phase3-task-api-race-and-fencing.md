@@ -10,7 +10,7 @@ Database: `/workspace/maef-p3-task-fixture/.maef/runtime/state.sqlite3` (fixture
 - P3-A: Agent A leased at revision 1, token 1; `start` accepted at revision 2, resulting RUNNING/revision 3. Marker commit `15ce02815ed5e1824c2dba5049753e093a5a951c` on branch `maef-p3-task-a`, path `agent-markers/task-a.json`.
 - P3-B: Agent B leased at revision 1, token 1; `start` accepted at revision 2, resulting RUNNING/revision 3. Marker commit `61c90d6383621ac3231fd35c70e74b1eba900e69` on branch `maef-p3-task-b`, path `agent-markers/task-b.json`.
 - Both Worktrees were created from fixture commit `dbb3fcd...`, remained distinct, and were clean after their own single-file commit. The two marker paths were absent from the other Worktree. `git diff --check` passed in both.
-- These Agents were separate Codex execution instances from the primary Agent, and their coordination calls targeted one shared fixture database explicitly. Worktree-local `.maef/runtime` directories were not used for coordination.
+- These were two distinct spawned collaboration Agent IDs (`/root/fixture_task_a` and `/root/fixture_task_b`), separate from the primary Agent. Host Session IDs were unavailable. Parent-visible spawn/assignment/result attribution is in `evidence/phase3-agent-run-attribution.md`; both coordination calls targeted one shared fixture database explicitly. Worktree-local `.maef/runtime` directories were not used for coordination.
 
 ## Simultaneous same-task lease attempt
 
