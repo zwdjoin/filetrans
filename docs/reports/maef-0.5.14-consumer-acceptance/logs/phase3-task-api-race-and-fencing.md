@@ -1,8 +1,8 @@
 # Phase 3 Task API race and fencing evidence
 
-Fixture repository: `/workspace/maef-p3-task-fixture`  
-Fixture base commit: `dbb3fcd59ef43efc52ed821fbcd3f8cab54661e3`  
-MAEF CLI: `/workspace/filetrans-maef-0.5.14-venv/bin/maef` (0.5.14)  
+Fixture repository: `/workspace/maef-p3-task-fixture`
+Fixture base commit: `dbb3fcd59ef43efc52ed821fbcd3f8cab54661e3`
+MAEF CLI: `/workspace/filetrans-maef-0.5.14-venv/bin/maef` (0.5.14)
 Database: `/workspace/maef-p3-task-fixture/.maef/runtime/state.sqlite3` (fixture-only; never created under FileTrans). The database was read-only inspected for the final event snapshot; it was not hand-edited or removed.
 
 ## Independent tasks on distinct Worktrees
