@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "checked_at_utc": "2026-12-25T08:46:42Z",
+  "repository": {
+    "name": "zwdjoin/filetrans",
+    "url": "https://github.com/zwdjoin/filetrans",
+    "base_branch": "main",
+    "base_sha": "6271b28740835351fad4f74d7c261e19157ef96b"
+  },
+  "project": {
+    "name": "QuickPigeon / FileTrans",
+    "goal": "在可信局域网内自动发现设备并点对点传输文件/目录；无云中转，绝不覆盖用户文件，未完成数据不以正式文件名暴露。",
+    "architecture": "Go 传输核心和本地 HTTP API；各平台原生 UI 调用核心。",
+    "acceptance_constraints": [
+      "no-overwrite",
+      "partial-file-not-final",
+      "multipart-upload-compatibility",
+      "native-ui-no-webview",
+      "no-new-runtime-dependencies"
+    ]
+  },
+  "requirements": [
+    {
+      "id": "FT-1",
+      "issue": 1,
+      "issue_state": "OPEN",
+      "requirement": "为传输核心算法补充 Go 单元测试",
+      "authorization": "historical batch authorization; completed and exhausted",
+      "implementation": "merged",
+      "pull_request": 8,
+      "pull_request_state": "MERGED",
+      "merge_commit": "dcd18a23a761050efa7b72b883a17e227985d916",
+      "product_acceptance": "PARTIAL_WITH_EVIDENCE",
+      "test_evidence": {
+        "sha": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "result": "PASS",
+        "commands": [
+          "CGO_ENABLED=0 go test -count=50 ./...",
+          "CGO_ENABLED=0 go vet ./...",
+          "CGO_ENABLED=0 go build ./...",
+          "tests/kernel-e2e.sh"
+        ]
+      }
+    },
+    {
+      "id": "FT-2",
+      "issue": 2,
+      "issue_state": "OPEN",
+      "requirement": "加固并发传输落盘与资源边界",
+      "authorization": "historical batch authorization; completed and exhausted",
+      "implementation": "merged",
+      "pull_request": 9,
+      "pull_request_state": "MERGED",
+      "merge_commit": "4ae5eebb7aff1da0fae11c780feec13186ad802d",
+      "product_acceptance": "PARTIAL_WITH_EVIDENCE",
+      "test_evidence": {
+        "sha": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "result": "PASS",
+        "commands": [
+          "CGO_ENABLED=0 go test -count=50 ./...",
+          "CGO_ENABLED=0 go vet ./...",
+          "CGO_ENABLED=0 go build ./...",
+          "tests/kernel-e2e.sh"
+        ]
+      }
+    },
+    {
+      "id": "FT-3",
+      "issue": 3,
+      "issue_state": "OPEN",
+      "requirement": "Linux GUI 补齐手动添加设备与列表滚动",
+      "authorization": "NOT_AUTHORIZED",
+      "implementation": "NOT_STARTED",
+      "dependency_state": "UNKNOWN",
+      "execution_candidate": false
+    },
+    {
+      "id": "FT-4",
+      "issue": 4,
+      "issue_state": "OPEN",
+      "requirement": "Linux GUI 设置面板支持编辑和保存配置",
+      "authorization": "NOT_AUTHORIZED",
+      "implementation": "NOT_STARTED",
+      "dependency_state": "UNKNOWN",
+      "execution_candidate": false
+    },
+    {
+      "id": "FT-5",
+      "issue": 5,
+      "issue_state": "OPEN",
+      "requirement": "实现传输队列单文件取消与失败重试",
+      "authorization": "NOT_AUTHORIZED",
+      "implementation": "NOT_STARTED",
+      "dependency_state": "UNKNOWN",
+      "execution_candidate": false
+    },
+    {
+      "id": "FT-6",
+      "issue": 6,
+      "issue_state": "OPEN",
+      "requirement": "持久化接收历史记录",
+      "authorization": "NOT_AUTHORIZED",
+      "implementation": "NOT_STARTED",
+      "dependency_state": "UNKNOWN",
+      "execution_candidate": false
+    },
+    {
+      "id": "FT-7",
+      "issue": 7,
+      "issue_state": "OPEN",
+      "requirement": "支持空目录传输并保留目录结构",
+      "authorization": "NOT_AUTHORIZED",
+      "implementation": "NOT_STARTED",
+      "dependency_state": "UNKNOWN",
+      "execution_candidate": false
+    }
+  ],
+  "authorization": {
+    "current_phase": "Phase 3 consumer acceptance",
+    "authorized_scope": [
+      "MAEF 0.5.14 host integration diagnostics and reversible private-plugin update",
+      "FileTrans Git+JSON recovery record",
+      "isolated validation of existing MAEF task coordination and worktree behavior",
+      "reports and tests in dedicated fixture/worktree"
+    ],
+    "product_issues_authorized": [],
+    "no_product_development_issues": [
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "historical_issue_authorization": {
+      "issues": [
+        1,
+        2
+      ],
+      "max_product_prs": 2,
+      "status": "EXHAUSTED",
+      "evidence": "Phase 1 FINAL-REPORT.md; historical maintainer batch authorization was recorded there, not inferred from Issue state"
+    }
+  },
+  "state_dimensions": {
+    "requirement": "GitHub Issues #1-#7; #1/#2 remain OPEN despite merged PRs",
+    "task": "No FileTrans MAEF Task API ledger; active task state UNKNOWN",
+    "authorization": "Only this phase's validation/host update is authorized; no new FileTrans product issue is authorized",
+    "implementation": "#1/#2 merged on current main; #3-#7 not started in this phase",
+    "test": "Phase 1 evidence applies to exact main SHA 6271b28740835351fad4f74d7c261e19157ef96b",
+    "pr": "PR #8 and #9 merged; no new product PR",
+    "product_acceptance": "Phase 1 overall acceptance PARTIAL; do not map Issue OPEN/CLOSED to product acceptance"
+  },
+  "active_tasks": [],
+  "execution_candidates": [],
+  "next_product_action": {
+    "status": "NEEDS_MAINTAINER_AUTHORIZATION",
+    "suggestion": "Review Issue #3 as a possible next P1 product task, verify dependencies and allowed write set, then request an explicit Issue-scoped batch authorization. Do not start implementation."
+  },
+  "task_engine": {
+    "maef_version": "0.5.14",
+    "task_api_state_backend": "SQLite",
+    "filetrans_task_ledger": "NOT_CONFIGURED",
+    "sqlite_created_in_filetrans": "false",
+    "actual_task_state_recovery": "ISOLATED_FIXTURE_VALIDATED; FILETRANS_LEDGER_NOT_CONFIGURED",
+    "fixture_path": "/workspace/maef-p3-task-fixture",
+    "fixture_database_retained": true
+  },
+  "evidence": {
+    "phase1_report": "docs/reports/maef-0.5.14-consumer-acceptance/FINAL-REPORT.md",
+    "phase2_report": "docs/reports/maef-0.5.14-consumer-acceptance/PHASE-2-REPORT.md",
+    "phase2_recovery": "docs/reports/maef-0.5.14-consumer-acceptance/PROJECT-RECOVERY-STATE.md",
+    "current_github_issues": "Issue #1-#7 fetched 2026-12-25 UTC",
+    "phase1_main_test_sha": "6271b28740835351fad4f74d7c261e19157ef96b"
+  }
+}

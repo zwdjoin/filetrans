@@ -1,0 +1,32 @@
+{
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/maef-native-development/SKILL.md"
+    }
+  },
+  "name": "maef",
+  "version": "0.5.2+g8baca18c066a05018a0ee173887ab88f73544c0f.sf35a421c1551857ba9c0255789b713b42f019392d163878ef686dd3dab633869",
+  "description": "\u901a\u7528 AI \u8f6f\u4ef6\u7814\u53d1\u534f\u4f5c Skill\uff1b\u6309\u9879\u76ee\u89c4\u5219\u63a8\u8fdb\u3001\u9a8c\u8bc1\u548c\u6062\u590d\u4ea7\u54c1\u5f00\u53d1\u3002",
+  "author": {
+    "name": "MAEF Project"
+  },
+  "interface": {
+    "displayName": "maef",
+    "shortDescription": "\u901a\u7528 AI \u8f6f\u4ef6\u7814\u53d1\u534f\u4f5c Skill\uff1b\u6309\u9879\u76ee\u89c4\u5219\u63a8\u8fdb\u3001\u9a8c\u8bc1\u548c\u6062\u590d\u4ea7\u54c1\u5f00\u53d1\u3002",
+    "longDescription": "\u901a\u7528 AI \u8f6f\u4ef6\u7814\u53d1\u534f\u4f5c Skill\uff1b\u6309\u9879\u76ee\u89c4\u5219\u63a8\u8fdb\u3001\u9a8c\u8bc1\u548c\u6062\u590d\u4ea7\u54c1\u5f00\u53d1\u3002",
+    "developerName": "MAEF Project",
+    "category": "Other",
+    "capabilities": [],
+    "defaultPrompt": null
+  },
+  "keywords": [
+    "codex",
+    "software-development",
+    "multi-agent",
+    "skill"
+  ],
+  "homepage": "https://github.com/zwdjoin/maef",
+  "repository": "https://github.com/zwdjoin/maef",
+  "license": "MIT",
+  "skills": "./skills"
+}

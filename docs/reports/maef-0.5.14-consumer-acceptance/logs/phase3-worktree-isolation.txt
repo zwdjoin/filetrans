@@ -1,0 +1,10 @@
+## maef-p3-task-a
+15ce02815ed5e1824c2dba5049753e093a5a951c
+15ce028 test: add isolated task A marker
+ agent-markers/task-a.json | 7 +++++++
+ 1 file changed, 7 insertions(+)
+## maef-p3-task-b
+61c90d6383621ac3231fd35c70e74b1eba900e69
+61c90d6 test: add isolated task B marker
+ agent-markers/task-b.json | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)

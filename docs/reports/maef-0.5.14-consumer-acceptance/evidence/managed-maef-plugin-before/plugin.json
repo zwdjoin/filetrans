@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "maef",
+  "version": "0.5.2+g8baca18c066a05018a0ee173887ab88f73544c0f.sf35a421c1551857ba9c0255789b713b42f019392d163878ef686dd3dab633869",
+  "description": "通用 AI 软件研发协作 Skill；按项目规则推进、验证和恢复产品开发。",
+  "author": {
+    "name": "MAEF Project"
+  },
+  "homepage": "https://github.com/zwdjoin/maef",
+  "repository": "https://github.com/zwdjoin/maef",
+  "license": "MIT",
+  "keywords": [
+    "codex",
+    "software-development",
+    "multi-agent",
+    "skill"
+  ],
+  "extensions": {
+    "com.openai": {
+      "onboardingSkill": "./skills/maef-native-development/SKILL.md"
+    }
+  }
+}

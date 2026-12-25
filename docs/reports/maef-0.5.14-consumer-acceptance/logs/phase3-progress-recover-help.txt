@@ -1,0 +1,15 @@
+usage: maef progress recover [-h] --project PROJECT [--remote]
+                             [--evidence-path EVIDENCE_PATH]
+                             [--evidence-commit EVIDENCE_COMMIT] [--pr PR]
+                             [--summary]
+
+options:
+  -h, --help            show this help message and exit
+  --project PROJECT
+  --remote              显式查询远程分支及 GitHub PR/CI；失败时保留本地恢复结果并标记未知
+  --evidence-path EVIDENCE_PATH
+                        重复指定仓库内已有证据文件或目录
+  --evidence-commit EVIDENCE_COMMIT
+                        指定归档快照的完整 Git SHA
+  --pr PR               与 --remote 一起指定需恢复提交列表的 PR
+  --summary             只输出恢复决策所需摘要；详细证据仍可不加此选项读取
