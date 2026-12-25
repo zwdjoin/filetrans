@@ -1,0 +1,780 @@
+{
+  "status": "RECOVERY_INFO_ONLY",
+  "exit_code": 0,
+  "revision": null,
+  "current_head": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+  "current_branch": "experiment/maef-0.5.14-phase3-acceptance",
+  "schema_version": null,
+  "task_revisions": {},
+  "repository_root": "/workspace/filetrans-maef-phase3",
+  "checkpoint": null,
+  "task_stages": {},
+  "task_verification": {},
+  "unknown_tasks": [],
+  "task_recovery": {},
+  "task_pr_reconciliation": {},
+  "task_pr_candidates": {
+    "status": "NOT_REQUESTED",
+    "tasks": {},
+    "metrics": {
+      "task_count": 0,
+      "eligible_task_count": 0,
+      "unique_implementation_sha_count": 0,
+      "commit_to_pr_http_response_count": 0,
+      "pr_listing_query_command_count": 0,
+      "pr_commit_history_query_command_count": 0,
+      "candidate_pr_count": 0,
+      "unknown_association_count": 0,
+      "query_failure_count": 0
+    }
+  },
+  "test_integration": {},
+  "checkpoint_consistency": [],
+  "checkpoint_mainline": {
+    "status": "UNKNOWN",
+    "reason": "CHECKPOINT_MISSING_OR_INVALID",
+    "changed_paths": []
+  },
+  "mainline_advancements": [],
+  "test_results": {},
+  "test_evidence": [],
+  "historical_evidence": {
+    "status": "PARTIAL",
+    "snapshot_sha": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+    "entries": [
+      {
+        "path": "docs/reports/maef-0.5.14-consumer-acceptance/PROJECT-STATE.json",
+        "format": "JSON",
+        "kind": "HISTORICAL_ARCHIVE",
+        "recorded_observations": [],
+        "archive_sha": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+        "archive_pr_numbers": [],
+        "sha256": "af73474a8bc1e1867802c7a87efe52ac1d66a2642301f96dd0a399b4201b668b",
+        "digest_status": "UNKNOWN",
+        "digest_sources": [],
+        "tested_commits": [],
+        "tested_commit_sources": [],
+        "task_ids": [],
+        "status": "UNKNOWN"
+      }
+    ],
+    "issues": [],
+    "current_run": "NOT_RUN",
+    "formal_acceptance": "UNKNOWN_NOT_INFERRED"
+  },
+  "stale_tests": [],
+  "unknown_tests": [],
+  "failed_tests": [],
+  "unresolved_tests": [],
+  "stale_tasks": [],
+  "dirty_paths": [
+    "docs/reports/maef-0.5.14-consumer-acceptance/PHASE-3-REPORT.md",
+    "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-maef-progress-recover-archived.json",
+    "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-task-api-race-and-fencing.md"
+  ],
+  "issues": [],
+  "progress_ledger": {
+    "available": false,
+    "status": "NOT_INITIALIZED",
+    "path": ".maef/progress.json"
+  },
+  "actual_development": {
+    "current_branch": "experiment/maef-0.5.14-phase3-acceptance",
+    "head": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+    "dirty_paths": [
+      "docs/reports/maef-0.5.14-consumer-acceptance/PHASE-3-REPORT.md",
+      "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-maef-progress-recover-archived.json",
+      "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-task-api-race-and-fencing.md"
+    ],
+    "worktrees": [
+      {
+        "path": "/workspace/filetrans",
+        "HEAD": "654b8ed77b84baf5ef90e183f590d0ddcc5e0911",
+        "branch": "work",
+        "dirty_paths": [
+          "docs/reports/maef-p0-2a/AUTHORIZATION-READINESS.md",
+          "docs/reports/maef-p0-2a/FILETRANS-ENVIRONMENT-REPORT.md",
+          "docs/reports/maef-p0-2a/GO-TOOLCHAIN-REPAIR.md",
+          "docs/reports/maef-p0-2a/SHA256SUMS",
+          "docs/reports/maef-p0-2a/logs/go-build.log",
+          "docs/reports/maef-p0-2a/logs/go-env.log",
+          "docs/reports/maef-p0-2a/logs/go-version.log",
+          "docs/reports/maef-p0-2a/logs/go-vet.log",
+          "docs/reports/maef-p0-2a/logs/kernel-e2e.log",
+          "docs/reports/maef-p0-2a/logs/shell-path.log"
+        ],
+        "status": "DIRTY"
+      },
+      {
+        "path": "/workspace/filetrans-0.5.14-validation",
+        "HEAD": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "detached": true,
+        "branch": null,
+        "dirty_paths": [
+          "docs/reports/maef-0.5.14-consumer-acceptance/FINAL-REPORT.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/SHA256SUMS",
+          "docs/reports/maef-0.5.14-consumer-acceptance/github-state.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/final-state-checks.txt",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-build.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-build.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-test-50.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-test-50.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-vet.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/go-vet.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/host-skill-observation.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/kernel-e2e.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/kernel-e2e.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-doctor.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-progress-recover-with-history.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-releases.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-storage-contract.txt",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-version.txt",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/maef-wheel-build-no-isolation-attempt.txt",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t1-focused-50.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t1-focused-50.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t1-parallel-focused-50.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t1-parallel-metadata.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t2-focused-50.exit",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t2-focused-50.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t2-parallel-focused-50.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/t2-parallel-metadata.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/worktree-evidence.txt",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/.agents/plugins/marketplace.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/develop-cloud-environment-skill-audit.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef-plugin-audit.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef-skill-audit.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/plugin.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/MAEF_VERSION.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/SKILL.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/agents/openai.yaml",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/references/environment-architecture.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/references/setup-and-persistence.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/references/troubleshooting.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/develop-cloud-environment/sync.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/MAEF_VERSION.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/SKILL.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/agents/openai.yaml",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/agent-contract.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/communication.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/design-principles.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/git-and-quality.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/learning.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/maef-tools.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/maintenance.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/model-selection.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/progress.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/project-bootstrap.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/requirements.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/rule-sources.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/skill-activation.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/startup.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/references/task-routing.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef/skills/maef-native-development/sync.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef_core-0.5.14-py3-none-any.whl",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/provenance.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/wheel-audit.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/wheel-build.log",
+          "docs/reports/maef-0.5.14-consumer-acceptance/run-metadata.json"
+        ],
+        "status": "DIRTY"
+      },
+      {
+        "path": "/workspace/filetrans-maef-phase2",
+        "HEAD": "1ae3bc3d5042a29d7d3808283a34025dbc34867f",
+        "branch": "experiment/maef-0.5.14-phase2-acceptance",
+        "dirty_paths": [],
+        "status": "CLEAN"
+      },
+      {
+        "path": "/workspace/filetrans-maef-phase3",
+        "HEAD": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+        "branch": "experiment/maef-0.5.14-phase3-acceptance",
+        "dirty_paths": [
+          "docs/reports/maef-0.5.14-consumer-acceptance/PHASE-3-REPORT.md",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-maef-progress-recover-archived.json",
+          "docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-task-api-race-and-fencing.md"
+        ],
+        "status": "DIRTY"
+      },
+      {
+        "path": "/workspace/filetrans-p0-2a",
+        "HEAD": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "branch": "experiment/filetrans-p0-2a-issue2-resource-bounds",
+        "dirty_paths": [],
+        "status": "CLEAN"
+      },
+      {
+        "path": "/workspace/filetrans-t1-acceptance",
+        "HEAD": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "detached": true,
+        "branch": null,
+        "dirty_paths": [],
+        "status": "CLEAN"
+      },
+      {
+        "path": "/workspace/filetrans-t2-acceptance",
+        "HEAD": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "detached": true,
+        "branch": null,
+        "dirty_paths": [],
+        "status": "CLEAN"
+      }
+    ],
+    "candidate_branches": [
+      "experiment/filetrans-p0-2a-issue2-resource-bounds",
+      "experiment/maef-0.5.14-phase2-acceptance",
+      "experiment/maef-0.5.14-phase3-acceptance",
+      "work",
+      "origin/pr-9-head",
+      "origin/pr-9-live",
+      "origin/pr9-check"
+    ],
+    "local_branch_count": 5,
+    "worktree_paths": [
+      "/workspace/filetrans",
+      "/workspace/filetrans-0.5.14-validation",
+      "/workspace/filetrans-maef-phase2",
+      "/workspace/filetrans-maef-phase3",
+      "/workspace/filetrans-p0-2a",
+      "/workspace/filetrans-t1-acceptance",
+      "/workspace/filetrans-t2-acceptance"
+    ]
+  },
+  "remote_sync": {
+    "query_status": "NOT_REQUESTED",
+    "live_remote_refs_checked": false,
+    "ref_query": {
+      "status": "NOT_REQUESTED",
+      "remotes": []
+    },
+    "live_refs": [],
+    "other_device_results": "UNKNOWN",
+    "pull_requests": [],
+    "pull_request_query": {
+      "requested": false,
+      "status": "NOT_REQUESTED",
+      "repository": null,
+      "items": [],
+      "message": "Remote PR lookup was not requested"
+    },
+    "pr_commit_history": {},
+    "tracking_refs": [
+      {
+        "name": "origin",
+        "commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "commit_date": "2026-12-24T22:35:20+08:00",
+        "is_symbolic_head": false
+      },
+      {
+        "name": "origin/main",
+        "commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "commit_date": "2026-12-24T22:35:20+08:00",
+        "is_symbolic_head": false
+      },
+      {
+        "name": "origin/pr-8-live",
+        "commit": "754277987df58078e1e16210f4641d6ad49bf2c0",
+        "commit_date": "2026-12-24T08:22:57+08:00",
+        "is_symbolic_head": false
+      },
+      {
+        "name": "origin/pr-9-head",
+        "commit": "2591b4210d04ac9a9aded5aa361aae059778f867",
+        "commit_date": "2026-12-24T15:04:30+08:00",
+        "is_symbolic_head": false
+      },
+      {
+        "name": "origin/pr-9-live",
+        "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "commit_date": "2026-12-24T21:41:43+08:00",
+        "is_symbolic_head": false
+      },
+      {
+        "name": "origin/pr9-check",
+        "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "commit_date": "2026-12-24T21:41:43+08:00",
+        "is_symbolic_head": false
+      }
+    ],
+    "task_pr_candidate_metrics": {
+      "task_count": 0,
+      "eligible_task_count": 0,
+      "unique_implementation_sha_count": 0,
+      "commit_to_pr_http_response_count": 0,
+      "pr_listing_query_command_count": 0,
+      "pr_commit_history_query_command_count": 0,
+      "candidate_pr_count": 0,
+      "unknown_association_count": 0,
+      "query_failure_count": 0
+    },
+    "local_fetch": {
+      "last_fetch_at": null,
+      "age_seconds": null,
+      "basis": "FETCH_HEAD unavailable"
+    },
+    "branch_sync": [
+      {
+        "name": "experiment/filetrans-p0-2a-continuous-dev",
+        "upstream": null,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": 0,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "experiment/filetrans-p0-2a-issue2-resource-bounds",
+        "upstream": null,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": 0,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "experiment/maef-0.5.14-phase2-acceptance",
+        "upstream": "origin/main",
+        "sync_state": "AHEAD_OF_CACHED_UPSTREAM",
+        "ahead_of_cached_upstream": 1,
+        "behind_cached_upstream": 0,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "experiment/maef-0.5.14-phase3-acceptance",
+        "upstream": null,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": 2,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "work",
+        "upstream": null,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": 0,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin/main",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin/pr-8-live",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin/pr-9-head",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin/pr-9-live",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      },
+      {
+        "name": "origin/pr9-check",
+        "upstream": null,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_known_remote_refs": null,
+        "commits_not_in_compared_live_refs": null
+      }
+    ]
+  },
+  "mainline_integration": {
+    "references": {
+      "preferred": "origin/main",
+      "compared": [
+        "origin/main"
+      ],
+      "commits": {
+        "origin/main": "6271b28740835351fad4f74d7c261e19157ef96b"
+      }
+    },
+    "branches": [
+      {
+        "name": "experiment/filetrans-p0-2a-continuous-dev",
+        "commit": "754277987df58078e1e16210f4641d6ad49bf2c0",
+        "upstream": null,
+        "upstream_track": null,
+        "commits_not_in_known_remote_refs": 0,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "commits_not_in_mainline_ref": 1,
+        "integration_state": "PATCH_EQUIVALENT_TO_KNOWN_MAINLINE",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "integrated_mainline_refs": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "experiment/filetrans-p0-2a-issue2-resource-bounds",
+        "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "upstream": null,
+        "upstream_track": null,
+        "commits_not_in_known_remote_refs": 0,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "commits_not_in_mainline_ref": 16,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "experiment/maef-0.5.14-phase2-acceptance",
+        "commit": "1ae3bc3d5042a29d7d3808283a34025dbc34867f",
+        "upstream": "origin/main",
+        "upstream_track": "[ahead 1]",
+        "behind_cached_upstream": 0,
+        "ahead_of_cached_upstream": 1,
+        "sync_state": "AHEAD_OF_CACHED_UPSTREAM",
+        "commits_not_in_mainline_ref": 1,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "experiment/maef-0.5.14-phase3-acceptance",
+        "commit": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+        "upstream": null,
+        "upstream_track": null,
+        "commits_not_in_known_remote_refs": 2,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "commits_not_in_mainline_ref": 2,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "work",
+        "commit": "654b8ed77b84baf5ef90e183f590d0ddcc5e0911",
+        "upstream": null,
+        "upstream_track": null,
+        "commits_not_in_known_remote_refs": 0,
+        "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+        "commits_not_in_mainline_ref": 0,
+        "integration_state": "IN_KNOWN_MAINLINE_REF",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "integrated_mainline_refs": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin",
+        "commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 0,
+        "integration_state": "IN_KNOWN_MAINLINE_REF",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "integrated_mainline_refs": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin/main",
+        "commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 0,
+        "integration_state": "IN_KNOWN_MAINLINE_REF",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "integrated_mainline_refs": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin/pr-8-live",
+        "commit": "754277987df58078e1e16210f4641d6ad49bf2c0",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 1,
+        "integration_state": "PATCH_EQUIVALENT_TO_KNOWN_MAINLINE",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "integrated_mainline_refs": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin/pr-9-head",
+        "commit": "2591b4210d04ac9a9aded5aa361aae059778f867",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 7,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin/pr-9-live",
+        "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 16,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      },
+      {
+        "name": "origin/pr9-check",
+        "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+        "upstream": null,
+        "upstream_track": null,
+        "remote_tracking": true,
+        "live": false,
+        "local_branch": false,
+        "sync_state": "CACHED_REMOTE_TRACKING_REF",
+        "ahead_of_cached_upstream": null,
+        "behind_cached_upstream": null,
+        "commits_not_in_mainline_ref": 16,
+        "integration_state": "INTEGRATION_NOT_CONFIRMED",
+        "mainline_refs_compared": [
+          "origin/main"
+        ],
+        "pull_requests": []
+      }
+    ],
+    "commits_since_current_head": [
+      {
+        "reference": "origin/main",
+        "commits_ahead_of_current_head": 0,
+        "recent_commits_not_in_current_head": [],
+        "truncated": false
+      }
+    ],
+    "reference_freshness": "See remote_sync.ref_query and tracking_refs; comparisons use recorded commit IDs."
+  },
+  "handover": {
+    "latest": null,
+    "sources": [],
+    "project_status": null,
+    "project_status_sources": [],
+    "consistency": {
+      "status": "NO_HANDOVER",
+      "references": [],
+      "conflicts": [],
+      "historical_conflicts": [],
+      "stale_current_summaries": [],
+      "unknown_current_pr_states": []
+    },
+    "authorization_refs": [],
+    "formal_acceptance_references": [],
+    "selection_note": "Verify conflicting or ambiguous records against Git and project authorities before acting."
+  },
+  "actual_development_progress": [
+    {
+      "name": "experiment/filetrans-p0-2a-issue2-resource-bounds",
+      "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+      "upstream": null,
+      "upstream_track": null,
+      "commits_not_in_known_remote_refs": 0,
+      "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+      "commits_not_in_mainline_ref": 16,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "experiment/maef-0.5.14-phase2-acceptance",
+      "commit": "1ae3bc3d5042a29d7d3808283a34025dbc34867f",
+      "upstream": "origin/main",
+      "upstream_track": "[ahead 1]",
+      "behind_cached_upstream": 0,
+      "ahead_of_cached_upstream": 1,
+      "sync_state": "AHEAD_OF_CACHED_UPSTREAM",
+      "commits_not_in_mainline_ref": 1,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "experiment/maef-0.5.14-phase3-acceptance",
+      "commit": "7ace134e92de33d7baf1d5b05aa2f39bf3092486",
+      "upstream": null,
+      "upstream_track": null,
+      "commits_not_in_known_remote_refs": 2,
+      "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+      "commits_not_in_mainline_ref": 2,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "work",
+      "commit": "654b8ed77b84baf5ef90e183f590d0ddcc5e0911",
+      "upstream": null,
+      "upstream_track": null,
+      "commits_not_in_known_remote_refs": 0,
+      "sync_state": "NO_UPSTREAM_STATUS_UNKNOWN",
+      "commits_not_in_mainline_ref": 0,
+      "integration_state": "IN_KNOWN_MAINLINE_REF",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "integrated_mainline_refs": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "origin/pr-9-head",
+      "commit": "2591b4210d04ac9a9aded5aa361aae059778f867",
+      "upstream": null,
+      "upstream_track": null,
+      "remote_tracking": true,
+      "live": false,
+      "local_branch": false,
+      "sync_state": "CACHED_REMOTE_TRACKING_REF",
+      "ahead_of_cached_upstream": null,
+      "behind_cached_upstream": null,
+      "commits_not_in_mainline_ref": 7,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "origin/pr-9-live",
+      "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+      "upstream": null,
+      "upstream_track": null,
+      "remote_tracking": true,
+      "live": false,
+      "local_branch": false,
+      "sync_state": "CACHED_REMOTE_TRACKING_REF",
+      "ahead_of_cached_upstream": null,
+      "behind_cached_upstream": null,
+      "commits_not_in_mainline_ref": 16,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    },
+    {
+      "name": "origin/pr9-check",
+      "commit": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+      "upstream": null,
+      "upstream_track": null,
+      "remote_tracking": true,
+      "live": false,
+      "local_branch": false,
+      "sync_state": "CACHED_REMOTE_TRACKING_REF",
+      "ahead_of_cached_upstream": null,
+      "behind_cached_upstream": null,
+      "commits_not_in_mainline_ref": 16,
+      "integration_state": "INTEGRATION_NOT_CONFIRMED",
+      "mainline_refs_compared": [
+        "origin/main"
+      ],
+      "pull_requests": []
+    }
+  ],
+  "formal_acceptance": {
+    "status": "UNKNOWN_NOT_INFERRED",
+    "references": []
+  },
+  "warnings": [
+    "PR state was not queried; local remote-tracking refs are a cached snapshot.",
+    "Branches and worktrees on other devices cannot be discovered from this repository.",
+    "Formal acceptance is project-specific and is not inferred from commits, tests, sync, or ledger status."
+  ],
+  "execution_candidates": [],
+  "revalidation_required": true,
+  "ready_to_resume": false,
+  "next_action": null,
+  "notice": "Coordination records only; no authenticated approval, test execution, task lease or formal acceptance."
+}

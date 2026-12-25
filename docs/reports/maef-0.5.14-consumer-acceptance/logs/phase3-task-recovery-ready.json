@@ -1,0 +1,8 @@
+{
+  "id": "P3-RACE",
+  "title": "Same-task lease race validation",
+  "requirement": "Phase 3 isolated coordination fixture only",
+  "status": "READY",
+  "revision": 4,
+  "updated": "2026-12-25T09:02:08+00:00"
+}

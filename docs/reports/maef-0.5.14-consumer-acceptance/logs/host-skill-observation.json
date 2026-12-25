@@ -1,0 +1,19 @@
+{
+  "host_native_skill_identifier": "maef:maef-native-development",
+  "host_resource": "skill://plugins_6b0ebdf2b2e48191b42ba2ddd3359319/maef-native-development/SKILL.md",
+  "host_catalog_entry_available": true,
+  "host_resource_read_in_current_task": true,
+  "host_version_metadata": "UNKNOWN",
+  "canonical_version": "0.5.14",
+  "canonical_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "host_contents_length": 2151,
+  "canonical_skill_file_length": 2603,
+  "contents_exact_match": false,
+  "first_mismatch_context": "At startup/rule-source section, canonical 0.5.14 includes host activation capability and UNKNOWN/UNSUPPORTED rules absent from host-provided text.",
+  "maef_cloud_skill_host_catalog_entry": false,
+  "plugin_directory_search_query": "maef",
+  "plugin_directory_search_result_count": 0,
+  "isolated_venv_native_skill_path": "/workspace/filetrans-maef-0.5.14-venv/share/maef/skills/maef-native-development",
+  "isolated_venv_cloud_skill_path": "/workspace/filetrans-maef-0.5.14-venv/share/maef/skills/develop-cloud-environment",
+  "isolated_venv_skill_file_sets_match_c475": true
+}

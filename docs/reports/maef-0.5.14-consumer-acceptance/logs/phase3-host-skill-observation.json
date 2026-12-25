@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "observed_at_utc": "2026-12-25T09:03:00Z",
+  "maef_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "native": {
+    "plugin_id": "plugins_6b0ebdf2b2e48191b42ba2ddd3359319",
+    "plugin_scope": "USER_PRIVATE",
+    "plugin_release_id": "splugrel_6b2e2c973e1881918131903f8c5dab26",
+    "plugin_version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef",
+    "canonical_skill_sha256": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
+    "managed_plugin_after_readback_matches_source": true,
+    "fresh_agent_skills_list_discovered": true,
+    "fresh_agent_skills_read_bytes": 5112,
+    "fresh_agent_skills_read_sha256": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
+    "current_session_skill_cache_was_stale_before_refresh": true,
+    "automatic_load_telemetry": "UNKNOWN",
+    "post_update_includes_cloud_sibling_directory": true,
+    "onboarding_remains_native": true
+  },
+  "cloud": {
+    "plugin_id": "plugins_6b2e2f2828788191b29755ed71dd2b59",
+    "plugin_scope": "USER_PRIVATE",
+    "plugin_release_id": "splugrel_6b2e2f28e0e08191bb06750e99281e1a",
+    "plugin_version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+    "source_skill_sha256": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3",
+    "account_saved_readback_matches_source": true,
+    "skills_registry_discovered": false,
+    "fresh_agent_discovered": false,
+    "manual_plugin_page": "Redirected to ChatGPT login in this cloud browser; no install/enable control was observable without sign-in",
+    "root_cause": "UNKNOWN: saved private plugin is not listed by the current Skill registry; platform install/registration route not verified",
+    "separate_plugin_account_readback_matches_skill_payload": true,
+    "separate_plugin_file_count": 9,
+    "separate_plugin_missing_paths": []
+  }
+}

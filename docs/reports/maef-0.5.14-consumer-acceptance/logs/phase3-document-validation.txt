@@ -1,0 +1,12 @@
+$ python3 -m json.tool docs/reports/maef-0.5.14-consumer-acceptance/PROJECT-STATE.json >/dev/null
+exit_code=0
+$ python3 -m json.tool docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-host-skill-observation.json >/dev/null
+exit_code=0
+$ python3 -m json.tool docs/reports/maef-0.5.14-consumer-acceptance/logs/phase3-task-api-db-snapshot.json >/dev/null
+exit_code=0
+$ git diff --check
+exit_code=0
+$ sha256sum maef-assets/maef-skill.zip maef-assets/develop-cloud-environment-skill.zip maef-assets/maef-plugin.zip
+23eed988ac1c6bd61049f77c4929ecffe06afed0a7eba6df413da3b512f5b6c6  docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef-skill.zip
+72ff0ac4652a1ca7c113233b3254575f8dafc8666aee7a0632ae52a6f956bc7f  docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/develop-cloud-environment-skill.zip
+d38e91a6ceb9b2354d86782c86ffca3520f47e5e4bc293b75ce943d1ca0b9027  docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/maef-plugin.zip

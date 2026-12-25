@@ -1,0 +1,45 @@
+{
+  "maef": "0.5.14",
+  "python": "3.12.14",
+  "codex": "/opt/codex/bin/codex",
+  "codex_version": "codex-cli 0.172.0-alpha.2",
+  "note": "仅检测可执行文件，不代表 CLI runner 已通过端到端验证",
+  "project": {
+    "root": "/workspace/filetrans-maef-phase2",
+    "branch": "experiment/maef-0.5.14-phase2-acceptance",
+    "commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+    "dirty": true,
+    "remote": "https://github.com/zwdjoin/filetrans.git",
+    "files": {
+      "AGENTS.md": true,
+      "CONTEXT.md": false,
+      "HANDOVER.md": false,
+      "PROJECT_STATUS.md": false,
+      ".maef/project.json": false,
+      ".maef/integration.json": false,
+      ".maef/framework.lock.json": false,
+      ".maef/adapter.json": false
+    },
+    "note": "仅盘点通用项目入口文件和 Git 状态，不代表规范完整、框架兼容或产品验收通过"
+  },
+  "framework_compatibility": {
+    "runtime_cli": {
+      "status": "AVAILABLE",
+      "version": "0.5.14"
+    },
+    "project_lock": {
+      "status": "NOT_CONFIGURED",
+      "path": ".maef/framework.lock.json",
+      "version": null
+    },
+    "project_skills": [],
+    "host_plugin": {
+      "status": "UNKNOWN",
+      "reason": "The CLI cannot inspect Codex host plugin activation or loaded copies."
+    },
+    "comparisons": {
+      "cli_vs_lock": "UNKNOWN"
+    },
+    "status": "UNKNOWN"
+  }
+}

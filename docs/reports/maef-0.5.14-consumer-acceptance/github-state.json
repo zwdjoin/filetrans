@@ -1,0 +1,161 @@
+{
+  "repository": "zwdjoin/filetrans",
+  "default_branch": "main",
+  "main_sha": "6271b28740835351fad4f74d7c261e19157ef96b",
+  "open_pr_count": 0,
+  "prs": {
+    "8": {
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-12-24T12:32:16Z",
+      "head_sha": "754277987df58078e1e16210f4641d6ad49bf2c0",
+      "base_sha": "91f34627668a3cc858fc755559b008021f8d48d6",
+      "merge_commit_sha": "dcd18a23a761050efa7b72b883a17e227985d916"
+    },
+    "9": {
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-12-24T13:45:14Z",
+      "head_sha": "1b38e488b3e5bba74321db61dc926ccdad596e65",
+      "base_sha": "dcd18a23a761050efa7b72b883a17e227985d916",
+      "merge_commit_sha": "4ae5eebb7aff1da0fae11c780feec13186ad802d"
+    },
+    "10": {
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-12-24T14:35:21Z",
+      "head_sha": "e83a94826a58419335dec2c2c840a5d7bf274410",
+      "base_sha": "4ae5eebb7aff1da0fae11c780feec13186ad802d",
+      "merge_commit_sha": "6271b28740835351fad4f74d7c261e19157ef96b"
+    }
+  },
+  "open_issues": [
+    {
+      "number": 7,
+      "title": "[P2] 支持空目录传输并保留目录结构",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 6,
+      "title": "[P1] 持久化接收历史记录",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 5,
+      "title": "[P1] 实现传输队列单文件取消与失败重试",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 4,
+      "title": "[P1] Linux GUI 设置面板支持编辑和保存配置",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 3,
+      "title": "[P1] Linux GUI 补齐手动添加设备与列表滚动",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 2,
+      "title": "[P0] 加固并发传输落盘与资源边界",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    },
+    {
+      "number": 1,
+      "title": "[P0] 为传输核心算法补充 Go 单元测试",
+      "state": "open",
+      "labels": [
+        "enhancement"
+      ],
+      "is_pr": false
+    }
+  ],
+  "github_review_api_counts": {
+    "8": 0,
+    "9": 0
+  },
+  "current_main_run": {
+    "id": 51605946685,
+    "status": "completed",
+    "conclusion": "success",
+    "head_sha": "6271b28740835351fad4f74d7c261e19157ef96b",
+    "workflow": "build",
+    "url": "https://github.com/zwdjoin/filetrans/actions/runs/51605946685",
+    "jobs": [
+      {
+        "name": "内核端到端测试",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "macOS 应用包",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Linux 包",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Windows 应用",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "内核 linux-arm64",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "内核 darwin-arm64",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "内核 windows-amd64",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "内核 linux-amd64",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "内核 darwin-amd64",
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "发布 Release",
+        "status": "completed",
+        "conclusion": "skipped"
+      }
+    ]
+  }
+}

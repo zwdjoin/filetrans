@@ -1,0 +1,139 @@
+{
+  "db_path": "/workspace/maef-p3-task-fixture/.maef/runtime/state.sqlite3",
+  "db_sha256": "1f36520331d80aef153cce685cf42c3c7a6647f67ab1c942c52c8dcc44a37d00",
+  "tasks": [
+    {
+      "id": "P3-A",
+      "title": "Independent task A validation",
+      "status": "RUNNING",
+      "revision": 3,
+      "updated": "2026-12-25T09:00:01+00:00"
+    },
+    {
+      "id": "P3-B",
+      "title": "Independent task B validation",
+      "status": "RUNNING",
+      "revision": 3,
+      "updated": "2026-12-25T09:00:05+00:00"
+    },
+    {
+      "id": "P3-RACE",
+      "title": "Same-task lease race validation",
+      "status": "RUNNING",
+      "revision": 6,
+      "updated": "2026-12-25T09:02:08+00:00"
+    }
+  ],
+  "leases": [
+    {
+      "task_id": "P3-A",
+      "token": 1,
+      "owner": "phase3-agent-a",
+      "expires_at": 1798189798.7081056
+    },
+    {
+      "task_id": "P3-B",
+      "token": 1,
+      "owner": "phase3-agent-b",
+      "expires_at": 1798189803.0355449
+    },
+    {
+      "task_id": "P3-RACE",
+      "token": 3,
+      "owner": "phase3-agent-c",
+      "expires_at": 1798189928.751763
+    }
+  ],
+  "events": [
+    {
+      "id": 1,
+      "event_type": "task.created",
+      "entity_id": "P3-A",
+      "payload": "{\n  \"requirement\": \"Phase 3 isolated coordination fixture only\",\n  \"title\": \"Independent task A validation\"\n}\n"
+    },
+    {
+      "id": 2,
+      "event_type": "task.created",
+      "entity_id": "P3-B",
+      "payload": "{\n  \"requirement\": \"Phase 3 isolated coordination fixture only\",\n  \"title\": \"Independent task B validation\"\n}\n"
+    },
+    {
+      "id": 3,
+      "event_type": "task.created",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"requirement\": \"Phase 3 isolated coordination fixture only\",\n  \"title\": \"Same-task lease race validation\"\n}\n"
+    },
+    {
+      "id": 4,
+      "event_type": "task.transition",
+      "entity_id": "P3-A",
+      "payload": "{\n  \"expected_revision\": 0,\n  \"fencing_token\": null,\n  \"from\": \"CREATED\",\n  \"owner\": null,\n  \"reason\": \"validation fixture ready\",\n  \"recovery_evidence\": null,\n  \"revision_after\": 1,\n  \"to\": \"READY\"\n}\n"
+    },
+    {
+      "id": 5,
+      "event_type": "task.transition",
+      "entity_id": "P3-B",
+      "payload": "{\n  \"expected_revision\": 0,\n  \"fencing_token\": null,\n  \"from\": \"CREATED\",\n  \"owner\": null,\n  \"reason\": \"validation fixture ready\",\n  \"recovery_evidence\": null,\n  \"revision_after\": 1,\n  \"to\": \"READY\"\n}\n"
+    },
+    {
+      "id": 6,
+      "event_type": "task.transition",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 0,\n  \"fencing_token\": null,\n  \"from\": \"CREATED\",\n  \"owner\": null,\n  \"reason\": \"validation fixture ready\",\n  \"recovery_evidence\": null,\n  \"revision_after\": 1,\n  \"to\": \"READY\"\n}\n"
+    },
+    {
+      "id": 7,
+      "event_type": "task.leased",
+      "entity_id": "P3-A",
+      "payload": "{\n  \"expected_revision\": 1,\n  \"fencing_token\": 1,\n  \"owner\": \"phase3-agent-a\",\n  \"revision_after\": 2,\n  \"ttl\": 600\n}\n"
+    },
+    {
+      "id": 8,
+      "event_type": "task.started",
+      "entity_id": "P3-A",
+      "payload": "{\n  \"expected_revision\": 2,\n  \"fencing_token\": 1,\n  \"owner\": \"phase3-agent-a\",\n  \"revision_after\": 3\n}\n"
+    },
+    {
+      "id": 9,
+      "event_type": "task.leased",
+      "entity_id": "P3-B",
+      "payload": "{\n  \"expected_revision\": 1,\n  \"fencing_token\": 1,\n  \"owner\": \"phase3-agent-b\",\n  \"revision_after\": 2,\n  \"ttl\": 600\n}\n"
+    },
+    {
+      "id": 10,
+      "event_type": "task.started",
+      "entity_id": "P3-B",
+      "payload": "{\n  \"expected_revision\": 2,\n  \"fencing_token\": 1,\n  \"owner\": \"phase3-agent-b\",\n  \"revision_after\": 3\n}\n"
+    },
+    {
+      "id": 11,
+      "event_type": "task.leased",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 1,\n  \"fencing_token\": 1,\n  \"owner\": \"phase3-agent-a-race\",\n  \"revision_after\": 2,\n  \"ttl\": 60\n}\n"
+    },
+    {
+      "id": 12,
+      "event_type": "task.recovered",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 2,\n  \"fencing_token\": 2,\n  \"from\": \"LEASED\",\n  \"previous_owner\": \"phase3-agent-a-race\",\n  \"previous_token\": 1,\n  \"reason\": \"lease expired after race fixture owner became idle\",\n  \"recovered_by\": \"phase3-recovery\",\n  \"revision_after\": 3,\n  \"to\": \"BLOCKED\"\n}\n"
+    },
+    {
+      "id": 13,
+      "event_type": "task.transition",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 3,\n  \"fencing_token\": null,\n  \"from\": \"BLOCKED\",\n  \"owner\": null,\n  \"reason\": \"recovery evidence checked\",\n  \"recovery_evidence\": {\n    \"blocked_event_id\": 12,\n    \"path\": \"quality/reports/P3-RACE-recovery.json\",\n    \"resolution\": \"The prior lease expired and the task is safely recoverable with a new, higher fencing token.\",\n    \"sha256\": \"507bbc49a0aeb167b48c7e8394036527beb5b7f2334f0271de170d373e29b772\",\n    \"verified_at_utc\": \"2026-12-25T09:02:05Z\",\n    \"verified_by\": \"phase3-recovery\"\n  },\n  \"revision_after\": 4,\n  \"to\": \"READY\"\n}\n"
+    },
+    {
+      "id": 14,
+      "event_type": "task.leased",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 4,\n  \"fencing_token\": 3,\n  \"owner\": \"phase3-agent-c\",\n  \"revision_after\": 5,\n  \"ttl\": 600\n}\n"
+    },
+    {
+      "id": 15,
+      "event_type": "task.started",
+      "entity_id": "P3-RACE",
+      "payload": "{\n  \"expected_revision\": 5,\n  \"fencing_token\": 3,\n  \"owner\": \"phase3-agent-c\",\n  \"revision_after\": 6\n}\n"
+    }
+  ]
+}

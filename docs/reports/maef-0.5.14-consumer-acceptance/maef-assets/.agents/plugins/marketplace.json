@@ -1,0 +1,20 @@
+{
+  "name": "maef",
+  "interface": {
+    "displayName": "MAEF"
+  },
+  "plugins": [
+    {
+      "name": "maef",
+      "source": {
+        "source": "local",
+        "path": "./maef"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

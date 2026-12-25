@@ -1,0 +1,3 @@
+Preliminary command: `python -m pip wheel --no-deps --no-build-isolation ...`
+
+Observed failure: pip could not import `setuptools.build_meta` in the isolated venv. The failed invocation's numeric exit code was not saved, so it is UNKNOWN here. The default build-isolation invocation then built the wheel successfully; see `maef-assets/wheel-build.log`, `wheel-audit.json`, and run metadata.

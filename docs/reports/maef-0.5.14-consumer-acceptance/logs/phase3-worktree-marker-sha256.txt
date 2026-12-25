@@ -1,0 +1,2 @@
+afdff41400e76fdfcd6140721ebf73ec0d8aab0f349ee7b88e39fa8441f80770  /workspace/maef-p3-worktrees/task-a/agent-markers/task-a.json
+287fd9e95bea5fb0a6fd2f6e88800c322e4e164f2ff0ecfd9017ff62a772f293  /workspace/maef-p3-worktrees/task-b/agent-markers/task-b.json
