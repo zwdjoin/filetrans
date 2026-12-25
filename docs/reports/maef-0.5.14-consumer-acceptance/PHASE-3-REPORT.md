@@ -100,7 +100,7 @@ FileTrans has no MAEF Progress task ledger configured. The Task API coordination
 - Phase 3 ran MAEF `doctor` and `progress recover` against the FileTrans worktree, and real CLI Task API commands in the isolated fixture. The exact exit files/logs are under `logs/phase3-*`.
 - Phase 3-specific structural checks: both marker Worktrees passed `git diff --check`; JSON state and plugin observation files are parseable; the final report is checksummed.
 - No PR was created and no PR CI was requested or run. CI is therefore UNKNOWN for this evidence-only branch. This does not claim CI PASS.
-- Independent review of the final documentation/evidence commit is being recorded separately as `PHASE-3-INDEPENDENT-REVIEW.md`; a platform formal approval is not claimed.
+- Independent review is recorded separately in `PHASE-3-INDEPENDENT-REVIEW.md`, bound to a specific report/evidence commit; a platform formal approval is not claimed.
 
 ## 8. 验收矩阵
 
