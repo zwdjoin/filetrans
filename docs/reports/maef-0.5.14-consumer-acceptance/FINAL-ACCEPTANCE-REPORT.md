@@ -126,6 +126,7 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 - PR [#11](https://github.com/zwdjoin/filetrans/pull/11) 从 `experiment/maef-0.5.14-phase3-acceptance` 指向 `main`，用途为归档 Phase 3 的文档和证据，保持 OPEN，未合并。
 - 本轮修订开始时 PR Base 为 `6271b28740835351fad4f74d7c261e19157ef96b`，Head 为 `7599e4a99fd466ef447936662a518161ae6b89b7`，状态 OPEN、未合并，PR diff 的 169 个文件均在 `docs/` 下。
 - run `51770916931` 精确绑定 Head `7599e4a99fd466ef447936662a518161ae6b89b7`，状态 `completed/success`。9 个 build/test jobs 全部 SUCCESS；Release job 为 SKIPPED（符合禁止发布边界）。不把该结果用于本次修订之后产生的新 Head。
+- 报告职责边界修订后的 Head `bae9afa71d46d1e2628e3862fca8bf72e4d4ab53` 对应 run `51781510373`，状态 `completed/success`：9 个 build/test jobs 全部 SUCCESS，Release job 为 SKIPPED；没有失败或取消 job。此报告改动会产生更新的 Head，必须对该新 Head 再核验 CI，不能继承前两次结果。
 - Phase 3 的独立技术评审针对指定报告/证据 diff 给出 PASS，记录在 `PHASE-3-INDEPENDENT-REVIEW.md`；它不是 GitHub formal APPROVE，也不是 Phase 4 新增内容的评审。
 - 本轮独立复审必须在报告修订后重新执行，并在 `PHASE-4-INDEPENDENT-REVIEW.md` 中绑定修订后报告的 Git blob SHA-1、文件 SHA-256、PR Base 和被评审 Head。技术评审 PASS 不等于 GitHub formal APPROVE；正式 review endpoint 当前为空。
 
@@ -145,7 +146,7 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 
 本阶段没有产品代码修改，所以没有重跑 Go 产品测试。Phase 1 的测试只能证明对应精确产品 SHA，不作为本阶段的产品改动测试。Phase 3 的 Task API 结果仅适用于列出的 fixture 路径。
 
-本轮开始时 PR Head `7599e4a99fd466ef447936662a518161ae6b89b7` 的 run `51770916931` 已终态：9 个 build/test jobs SUCCESS，Release SKIPPED。新文档提交必须等新 Head 的 CI，不能继承旧 Head 结果。独立 Agent review 是技术检查，不是 GitHub 身份审批；formal review API 当前为空。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；没有证据证明宿主自动创建或唤醒了新的执行轮次。
+run `51770916931` 绑定本轮开始时 Head `7599e4a99fd466ef447936662a518161ae6b89b7`，run `51781510373` 绑定报告职责修订 Head `bae9afa71d46d1e2628e3862fca8bf72e4d4ab53`；两者各自 9 个 build/test jobs SUCCESS、Release SKIPPED。当前报告文件的本次更新会产生新 Head，需对新 Head 再验 CI。独立 Agent review 是技术检查，不是 GitHub 身份审批；formal review API 当前为空。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；没有证据证明宿主自动创建或唤醒了新的执行轮次。
 
 没有进行任何主线写入、PR 合并、Release、产品任务扩张或 SQLite 操作。
 
@@ -153,7 +154,7 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 
 当前消费项目验收以 **PARTIAL** 收尾。若继续，建议按顺序：
 
-1. 保持 PR #11 OPEN、不合并；针对本轮修订产生的新 Head 重新检查全部 CI 和独立复审。
+1. 保持 PR #11 OPEN、不合并；针对本报告本次更新产生的新 Head 检查全部 CI，并将独立复审绑定到该 Head 与报告 SHA。
 2. FileTrans 继续用 Git + JSON 保存当前项目知识和状态；出现实际活动任务协调需求时，再评估 MAEF 可选 Progress Ledger，不预先初始化数据库。
 3. 维护者授权一个具体 FileTrans Issue、修改路径、测试和 PR 边界后，再开始下一批产品任务。
 4. 若继续验证 Cloud Skill 注册/发现/自动加载，将其作为平台集成与宿主验收分别取证，不归类为 MAEF 核心缺陷。
