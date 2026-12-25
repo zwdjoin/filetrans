@@ -24,7 +24,7 @@ MAEF 0.5.14 的 CLI 能在固定 FileTrans 基线上运行；FileTrans 的 Git +
 | Phase 1 原始 `evidence/phase1-SHA256SUMS.original` | 66 | 原件保留；Phase 2 记录逐项校验通过 |
 | Phase 2 结束时的清单 | 80 | Phase 3 记录其 80 项校验通过 |
 | Phase 3 当前清单 `SHA256SUMS` | 167 | Phase 3 独立评审日志记录校验通过；本次复核在归档前重新运行 |
-| Phase 4 最终清单（本报告加入后） | 168 | 已包含本报告；归档前逐项校验通过 |
+| Phase 4 报告提交时清单（本报告加入后） | 168 | 已包含本报告；归档前逐项校验通过。独立评审记录加入后，最终归档清单为 169 项并逐项校验通过 |
 
 Phase 3 的报告、独立评审记录和原始操作证据没有被本报告替换。Phase 3 报告中既有结论及其限制见 `PHASE-3-REPORT.md`；独立技术评审记录见 `PHASE-3-INDEPENDENT-REVIEW.md`。
 
