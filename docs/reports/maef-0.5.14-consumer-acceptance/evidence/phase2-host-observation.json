@@ -1,0 +1,67 @@
+{
+  "host_skill_identifier": "maef:maef-native-development",
+  "host_resource": "skill://plugins_6b0ebdf2b2e48191b42ba2ddd3359319/maef-native-development/SKILL.md",
+  "registry_discovered": true,
+  "host_skill_read_in_this_session": true,
+  "host_version_metadata": "UNKNOWN",
+  "host_version_verified_as_0_5_14": false,
+  "host_content_code_units": 2152,
+  "host_content_utf8_bytes": 4152,
+  "host_content_sha256": "1ea183eaff3222d44b9a0d90b4b5abc41f4e6a391d341ec6faebbe947c91995a",
+  "source_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "source_skill_sha256": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
+  "isolated_venv_skill_sha256": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
+  "host_exact_match": false,
+  "matching_workspace_copy": "/workspace/uim/.agents/skills/maef-native-development/SKILL.md",
+  "matching_copy_sha256": "1ea183eaff3222d44b9a0d90b4b5abc41f4e6a391d341ec6faebbe947c91995a",
+  "host_resource_to_path_mapping": "UNKNOWN",
+  "cloud_skill_registered_in_host_skill_catalog": false,
+  "plugin_directory_search_result": [],
+  "cloud_environment": {
+    "environment_id": "ccarenv_b64_Y2NhcmVudl9lYjRlOWYxOTdlZjQ4MTkxOTRkYzkxNTQzNTkwZDY2OQ",
+    "source_config_id": "1875fedffb7b5181f301beca09c0e7b3334b9575645fee90ca38909580d1896a~cecfg_9770e1e9c6c08191992711980f7d3c67",
+    "source_config_version_id": "1875fedffb7b5181f301beca09c0e7b3334b9575645fee90ca38909580d1896a~cecfgver_ba808ff52e048191b677e075fca7267f",
+    "spec_revision": "1",
+    "observed_spec_revision": "1",
+    "observations_current": true,
+    "provider": "cloud",
+    "desired_phase": "running",
+    "observed_phase": "running",
+    "failure": null,
+    "connectivity": "connected",
+    "repository_access": "default",
+    "network_policy": {
+      "mode": "unrestricted",
+      "state": "enforced"
+    },
+    "capabilities": [
+      {
+        "remote_desktop": {
+          "enabled": true,
+          "state": "unknown",
+          "description": "This environment supports a shared desktop and browser. In on-demand mode, use the desktop's NodeREPL js tool for your first action if it is available. A valid call such as js({\"code\":\"1 + 1\"}) starts the runtime. Connecting an authorized desktop viewer also starts it. Tool discovery and status polling leave it idle. To show the desktop in the Codex side panel, call open_in_codex with the cloud-desktop target if offered."
+        }
+      }
+    ],
+    "secrets": [],
+    "runtime_variables": [],
+    "outbound_identities": [],
+    "latest_published_config_version_id": "1875fedffb7b5181f301beca09c0e7b3334b9575645fee90ca38909580d1896a~cecfgver_ba808ff52e048191b677e075fca7267f",
+    "portals": [
+      {
+        "port": 22,
+        "protocol": "ssh"
+      }
+    ],
+    "network_diagnostics": null
+  },
+  "session_api_tools": "No Codex Tasks create-session/create-task/status/log API exposed in current MCP tool inventory; only attachment tools.",
+  "cli": "codex-cli 0.172.0-alpha.2",
+  "cli_help_confirms": [
+    "codex agents (browse/switch)",
+    "codex fork (fork existing)",
+    "codex cloud exec (submit Task)",
+    "codex cloud list/status (observe Task)"
+  ],
+  "actual_new_task_or_session_created": false
+}

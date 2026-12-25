@@ -1,0 +1,7 @@
+{
+  "maef_version": "0.5.14",
+  "git_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "sync_json_sha256": "2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef",
+  "plugin_version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef",
+  "skill_path": "skills/maef-native-development"
+}

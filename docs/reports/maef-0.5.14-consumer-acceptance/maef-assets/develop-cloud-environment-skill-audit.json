@@ -1,0 +1,117 @@
+{
+  "schema_version": 1,
+  "scanned_at": "2026-12-25T02:08:52.412735+00:00",
+  "target": {
+    "maef_version": "0.5.14",
+    "source_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+    "sync_manifest_sha256": "2ce225695b74ea98951540a4fc713a02ec0d18c0050b84500ac7ca1c421c75ef",
+    "skill_files": {
+      "SKILL.md": "213626c09ca0cb225124b875bb543dcf23d2b6b6f19fb764263be8a503f33d55",
+      "agents/openai.yaml": "08bde3d22ce84f7981cf336142c9ec55e66932bf351f803860fea2652f3bc145",
+      "references/agent-contract.md": "7ec87f4f5d0147ee59d6d0e1064f3c5b8e0a87305a167297099b5fbb3aaa736c",
+      "references/communication.md": "d68225d4ef25c6c2ae81502301c63778d46895628fdd6f8cdb6c68fbaa884ee3",
+      "references/design-principles.md": "33155ec0684f5e8557c7718fcc14c108910e04d459e8a32766c9fd6861b155ad",
+      "references/git-and-quality.md": "488267c5873a42f250f7c288d48a8e91f9e20dc43e7587f15b065673cefb73c2",
+      "references/learning.md": "64ce200186b2f7cba4814af44372270de75f04ac857a9de5dac3930ed438d12f",
+      "references/maef-tools.md": "0f7a390db6c75faff61c132f67ecf236e0e77114d06cf14c020859757da5c4c4",
+      "references/maintenance.md": "64c19008af8eec7ca6136ff6297a50e75b1ec249cafb5b4f5dd445b2108f06b6",
+      "references/model-selection.md": "6ea483300d61ffbb48b91001fbca6ecd0e4ac6a645e51749a35b77b595a90834",
+      "references/progress.md": "f5b5db2dcd7d779e6df7403fcff58a0fae188baf2dd10bceeea4e1e614a4a394",
+      "references/project-bootstrap.md": "8fccc3ffdbaa69a599b3a75e51f26e50ca84be41209da455ef3d73f520eaf1be",
+      "references/requirements.md": "9d2802b48d1711b023bb32d480de3915a61edd707360bc3757caf75ae1f86e5f",
+      "references/rule-sources.md": "a9a6fe029c1b4d97cf3d1890a20b239127bbb62efd851fcb47aed7430fa6da30",
+      "references/skill-activation.md": "e185628c5c39419e963dc62793885cfe5ff9272924fcabbcdbbeec9e3e5a6b93",
+      "references/startup.md": "2ec57073e042f668fb2a4d18d58ecc515e0824a3a22db56f51dd2fcf46207a79",
+      "references/task-routing.md": "95c34bb3fedd6ddd2f87a7a3488903893f6d05c5b099fb677923f4f7ad02d1a7"
+    },
+    "cloud_sync_manifest_sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+    "cloud_skill_files": {
+      "SKILL.md": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3",
+      "agents/openai.yaml": "f2df67227f2279e66fb2971d1798ecddd67d22eadf1981da3c5eb435ff18dda2",
+      "references/environment-architecture.md": "ff7fc33e7acb21603a5250a2f07a2cee5710b5c80ec1b4cd152d8cd777ece702",
+      "references/setup-and-persistence.md": "06c4239b19b53e46cc183b27bf2cc93c74861609664719c9835a9c23925e3c91",
+      "references/troubleshooting.md": "bb19d1bf8027ca4403d01ab2674fb0dc6279f4d6479b487fdfaa2bd6caa89040"
+    },
+    "packages": [
+      {
+        "path": "/workspace/filetrans-0.5.14-validation/docs/reports/maef-0.5.14-consumer-acceptance/maef-assets/develop-cloud-environment-skill.zip",
+        "package_sha256": "72ff0ac4652a1ca7c113233b3254575f8dafc8666aee7a0632ae52a6f956bc7f",
+        "package_type": "skill-zip",
+        "built": "BUILT",
+        "version": "0.5.14",
+        "source_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+        "files": {
+          "develop-cloud-environment/MAEF_VERSION.json": {
+            "size": 371,
+            "sha256": "ad9f35acc9bb5b590b5976b3c85203a16ac2b3525fa63a94de0dd2bc9f63a611"
+          },
+          "develop-cloud-environment/SKILL.md": {
+            "size": 6833,
+            "sha256": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3"
+          },
+          "develop-cloud-environment/agents/openai.yaml": {
+            "size": 349,
+            "sha256": "f2df67227f2279e66fb2971d1798ecddd67d22eadf1981da3c5eb435ff18dda2"
+          },
+          "develop-cloud-environment/references/environment-architecture.md": {
+            "size": 1879,
+            "sha256": "ff7fc33e7acb21603a5250a2f07a2cee5710b5c80ec1b4cd152d8cd777ece702"
+          },
+          "develop-cloud-environment/references/setup-and-persistence.md": {
+            "size": 1593,
+            "sha256": "06c4239b19b53e46cc183b27bf2cc93c74861609664719c9835a9c23925e3c91"
+          },
+          "develop-cloud-environment/references/troubleshooting.md": {
+            "size": 2199,
+            "sha256": "bb19d1bf8027ca4403d01ab2674fb0dc6279f4d6479b487fdfaa2bd6caa89040"
+          },
+          "develop-cloud-environment/sync.json": {
+            "size": 849,
+            "sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b"
+          }
+        },
+        "issues": [],
+        "version_metadata": {
+          "maef_version": "0.5.14",
+          "git_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+          "sync_json_sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+          "plugin_version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+          "skill_path": "skills/develop-cloud-environment"
+        },
+        "metadata_files": {
+          "develop-cloud-environment/MAEF_VERSION.json": {
+            "size": 371,
+            "sha256": "ad9f35acc9bb5b590b5976b3c85203a16ac2b3525fa63a94de0dd2bc9f63a611"
+          }
+        },
+        "provenance_status": "SOURCE_COMMIT_VERIFIED"
+      }
+    ],
+    "built": "BUILT"
+  },
+  "registry": {
+    "status": "UNKNOWN",
+    "source": null,
+    "reason": "no registry file supplied"
+  },
+  "scans": [],
+  "copies": [],
+  "diagnostics": [],
+  "unknowns": [
+    {
+      "reason": "installation state is not proven by filesystem presence"
+    },
+    {
+      "reason": "ChatGPT managed plugin state is not observable from local Codex files"
+    },
+    {
+      "reason": "no registry file supplied"
+    },
+    {
+      "reason": "actual host selection priority is not observable"
+    }
+  ],
+  "status": "INSPECTED",
+  "exit_code": 0,
+  "notice": "Filesystem presence, discovery candidate and explicit loaded observation are separate facts; no install or host setting is changed."
+}

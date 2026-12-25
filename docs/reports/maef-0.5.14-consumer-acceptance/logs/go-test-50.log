@@ -1,0 +1,5 @@
+go version go1.22.12 linux/amd64
+/workspace/.cloud-build-tools/go
+/workspace/.cloud-build-tools/gopath
+/workspace/.cloud-build-tools/gopath/pkg/mod
+ok  	quickpigeon	19.126s

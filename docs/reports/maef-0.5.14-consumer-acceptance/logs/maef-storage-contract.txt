@@ -1,0 +1,12 @@
+/workspace/maef-0.5.14-fixed/src/maef/tasks.py:187:    The SQLite Task Engine remains the execution-state authority. Progress is
+/workspace/maef-0.5.14-fixed/src/maef/storage.py:42:        self.db = under(root, '.maef/runtime/state.sqlite3')
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:193:    return _decode_ledger(_path(root, '.maef/progress.json').read_bytes())
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:766:    target = _path(root, '.maef/progress.json', exists=False)
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:798:            current_path = root / '.maef' / 'progress.json'
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:830:            ledger_path = _path(root, '.maef/progress.json')
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:968:                _atomic_write(_path(root, '.maef/progress.json'), original)
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:997:                _require(original == _path(root, '.maef/progress.json').read_bytes() and
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:1032:            _atomic_write(_path(root, '.maef/progress.json'), original)
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:1239:            _atomic_write(_path(root, '.maef/progress.json'), _json_bytes(updated))
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:1310:        ledger_rel = '.maef/progress.json'
+/workspace/maef-0.5.14-fixed/src/maef/progress.py:2723:    ledger_path = root / '.maef' / 'progress.json'

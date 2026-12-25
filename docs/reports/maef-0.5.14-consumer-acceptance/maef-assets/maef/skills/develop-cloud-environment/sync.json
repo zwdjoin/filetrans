@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "framework_version": "0.5.14",
+  "skill_files": {
+    "SKILL.md": "43af05d4d12066b33bcc11d093196b19aa7634933f70c2aa29499cfe631e5ae3",
+    "agents/openai.yaml": "f2df67227f2279e66fb2971d1798ecddd67d22eadf1981da3c5eb435ff18dda2",
+    "references/environment-architecture.md": "ff7fc33e7acb21603a5250a2f07a2cee5710b5c80ec1b4cd152d8cd777ece702",
+    "references/setup-and-persistence.md": "06c4239b19b53e46cc183b27bf2cc93c74861609664719c9835a9c23925e3c91",
+    "references/troubleshooting.md": "bb19d1bf8027ca4403d01ab2674fb0dc6279f4d6479b487fdfaa2bd6caa89040"
+  },
+  "review_note": "PR #142 post-main wheel fix restores the Cloud Skill payload; the Cloud Skill labels DEVELOP-005 path as historical, single-Task evidence and not a current persistence guarantee. Verify exact content and packages before accepting refresh."
+}

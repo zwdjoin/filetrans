@@ -1,0 +1,11 @@
+Validation worktrees were created from verified `origin/main` commit 6271b28740835351fad4f74d7c261e19157ef96b:
+
+- `/workspace/filetrans-0.5.14-validation` — detached latest-main recovery/CI validation; report and logs are written under this worktree only.
+- `/workspace/filetrans-t1-acceptance` — detached latest-main T1-focused validation.
+- `/workspace/filetrans-t2-acceptance` — detached latest-main T2-focused validation.
+
+Before focused tests, both T1 and T2 worktrees had empty `git status --porcelain` and the same exact HEAD. Focused test invocations were launched concurrently with Promise.all; start/end UTC timestamps, commands, HEADs and exit codes are in `t1-parallel-metadata.json` and `t2-parallel-metadata.json`. Test logs are adjacent. After tests, both worktrees again had empty `git status --porcelain`.
+
+The original `/workspace/filetrans` worktree was preserved at branch `work`, HEAD 654b8ed77b84baf5ef90e183f590d0ddcc5e0911, with its pre-existing untracked reports untouched. `/workspace/filetrans-p0-2a` was also preserved, clean, on its historical T2 branch at 1b38e488b3e5bba74321db61dc926ccdad596e65.
+
+This evidence shows separate clean directories and parallel non-writing test runs. It does not show two Agents writing or committing independently, or a MAEF lease preventing same-worktree concurrent writes.

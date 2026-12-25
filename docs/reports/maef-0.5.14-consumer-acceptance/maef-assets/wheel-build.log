@@ -1,0 +1,17 @@
+WARNING: The directory '/home/agent/.cache/pip' or its parent directory is not owned or is not writable by the current user. The cache has been disabled. Check the permissions and owner of that directory. If executing pip with sudo, you should use sudo's -H flag.
+Processing /workspace/maef-0.5.14-fixed
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Getting requirements to build wheel: started
+  Getting requirements to build wheel: finished with status 'done'
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: maef-core
+  Building wheel for maef-core (pyproject.toml): started
+  Building wheel for maef-core (pyproject.toml): finished with status 'done'
+  Created wheel for maef-core: filename=maef_core-0.5.14-py3-none-any.whl size=247365 sha256=ee0db9943e15b71d47b9e2e4410ac0092b0acbb5a16b489e030fe9028eb7cb32
+  Stored in directory: /tmp/pip-ephem-wheel-cache-t8vzjsj3/wheels/7e/21/71/7f4cde5a9064ce94dd806b341b35a1b52e6cd8aa500a581095
+Successfully built maef-core
+
+[notice] A new release of pip is available: 25.0.1 -> 26.3.1
+[notice] To update, run: python -m pip install --upgrade pip

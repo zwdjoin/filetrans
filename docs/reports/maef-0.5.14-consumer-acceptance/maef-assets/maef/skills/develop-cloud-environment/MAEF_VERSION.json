@@ -1,0 +1,7 @@
+{
+  "maef_version": "0.5.14",
+  "git_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "sync_json_sha256": "43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+  "plugin_version": "0.5.14+gc475a8140609c6e9ff702f6c23c5c2d344663c1d.s43953667186a1695aeeb9bf2b10319cf836569c7a84bb1e43529df7ad31ad75b",
+  "skill_path": "skills/develop-cloud-environment"
+}

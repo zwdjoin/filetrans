@@ -1,0 +1,19 @@
+{
+  "filetrans_main_commit": "6271b28740835351fad4f74d7c261e19157ef96b",
+  "maef_commit": "c475a8140609c6e9ff702f6c23c5c2d344663c1d",
+  "maef_core_version": "0.5.14",
+  "python": "3.12.14",
+  "go": "go1.22.12 linux/amd64",
+  "full_test_command": "CGO_ENABLED=0 go test -count=50 ./...",
+  "full_test_exit_code": 0,
+  "vet_command": "CGO_ENABLED=0 go vet ./...",
+  "vet_exit_code": 0,
+  "build_command": "CGO_ENABLED=0 go build -o <report-log-path>/qp-core ./...",
+  "build_exit_code": 0,
+  "e2e_command": "./tests/kernel-e2e.sh <report-log-path>/qp-core",
+  "e2e_exit_code": 0,
+  "t1_focused_test_command": "CGO_ENABLED=0 go test -count=50 -run 'TestSanitizeName|TestSanitizeRelPath|TestValidTransferPathByteLimits|TestResolveTargetIn|TestUniquePathRel|TestSaveStreamCompleteAndIncomplete|TestSaveStreamInterruptedBodyPreservesPartial|TestSaveStreamChunkFinalizationAndResume|TestSaveStreamInvalidResumeOffsetPreservesPartial' ./...",
+  "t1_focused_exit_code": 0,
+  "t2_focused_test_command": "CGO_ENABLED=0 go test -count=50 -run 'TestSaveStreamConcurrent|TestTargetLockKeyCaseAliasesShareLock|TestSaveStreamDuplicateFinalDoesNotOverwrite|TestUploadBodyLimitReturns413AndPreservesExistingFile|TestHandleOfferBoundsBodyPathSizeAndPendingCount|TestReserveOfferSlotCapsConcurrentAdmission|TestHandleUploadCapsConcurrentRequests|TestAddOfferCapsRetainedRecords|TestScheduleBodyCloseStopsBlockedRead' ./...",
+  "t2_focused_exit_code": 0
+}
