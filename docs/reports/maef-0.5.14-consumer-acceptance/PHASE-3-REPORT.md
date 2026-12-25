@@ -1,9 +1,9 @@
 # MAEF 0.5.14 × FileTrans 第三阶段验收报告
 
-**结论：PARTIAL**  
-**FileTrans 主线基线：** `6271b28740835351fad4f74d7c261e19157ef96b`  
-**MAEF 固定版本/Commit：** `0.5.14` / `c475a8140609c6e9ff702f6c23c5c2d344663c1d`  
-**验证分支：** `experiment/maef-0.5.14-phase3-acceptance`（从 Phase 2 证据提交 `1ae3bc3d5042a29d7d3808283a34025dbc34867f` 创建）  
+**结论：PARTIAL**
+**FileTrans 主线基线：** `6271b28740835351fad4f74d7c261e19157ef96b`
+**MAEF 固定版本/Commit：** `0.5.14` / `c475a8140609c6e9ff702f6c23c5c2d344663c1d`
+**验证分支：** `experiment/maef-0.5.14-phase3-acceptance`（从 Phase 2 证据提交 `1ae3bc3d5042a29d7d3808283a34025dbc34867f` 创建）
 **报告范围：** 宿主 Skill 集成、FileTrans 项目恢复、隔离 Task API 多 Agent/Worktree/Lease 验证。未实施 FileTrans 产品功能。
 
 ## 1. 结论摘要
@@ -64,7 +64,7 @@ A separate Cloud plugin was created to preserve the Native plugin onboarding pat
 | PR/Merge | #8/#9 MERGED; no new product PR in this phase | PR merge commits above |
 | Product Acceptance | #1/#2 `PARTIAL_WITH_EVIDENCE`; no inference from Issue state | Existing acceptance record |
 
-A separate read-only Agent correctly recovered this state without a conversational handover summary. The project state snapshot is a tracked Git + JSON record. MAEF `doctor` returned exit 0; `progress recover` returned `RECOVERY_INFO_ONLY` and reported no `.maef/progress.json` ledger, no checkpoint, and no task rows. Its first run was made before the new JSON snapshot was committed, so it reported the evidence path unavailable in its pinned repository snapshot. The final archived run and exact evidence commit are recorded in the phase3 recovery logs after this report is committed.
+A separate read-only Agent correctly recovered this state without a conversational handover summary. The project state snapshot is a tracked Git + JSON record. MAEF `doctor` returned exit 0; `progress recover` returned `RECOVERY_INFO_ONLY` and reported no `.maef/progress.json` ledger, no checkpoint, and no task rows. Its first run was made before the new JSON snapshot was committed, so it reported the evidence path unavailable in its pinned repository snapshot. The archived run against evidence commit `7ace134e92de33d7baf1d5b05aa2f39bf3092486` recognized `PROJECT-STATE.json` with no missing-path issue, but correctly returned `RECOVERY_INFO_ONLY`; historical digest applicability remained UNKNOWN, no Progress ledger/checkpoint/task rows exist, and no formal acceptance was inferred. Exact output is preserved in `logs/phase3-maef-progress-recover-archived.json`.
 
 ## 5. 多 Agent、Worktree 与 Task API
 
