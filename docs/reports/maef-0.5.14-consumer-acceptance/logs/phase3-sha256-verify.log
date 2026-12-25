@@ -1,5 +1,5 @@
 Command: sha256sum -c SHA256SUMS
-Manifest entries: 164 before the verification log was added; the final manifest is regenerated and checked after this log is recorded.
+Manifest entries: 165 before the verification log was added; the final manifest is regenerated and checked after this log is recorded.
 ./CROSS-SESSION-RECOVERY-CHECKLIST.md: OK
 ./FINAL-REPORT.md: OK
 ./LEASE-FENCING-VALIDATION-PLAN.md: OK

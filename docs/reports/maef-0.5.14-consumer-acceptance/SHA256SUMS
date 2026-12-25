@@ -108,7 +108,7 @@ ae9fcb0107dee9452cbf87d634046e558607210c681e11d32ca1ffe05d69443e  ./logs/phase3-
 53c234e5e8472b6ac51c1ae1cab3fe06fad053beb8ebfd8977b010655bfdd3c3  ./logs/phase3-old-token-after-recovery.exit
 55d892d08ab46cc127694acb0d25b7d81d26c55897ef021886e5cb47e9ed462f  ./logs/phase3-old-token-after-recovery.log
 10905a6473028f8bbd5ffd2e6f627a13e797b0cfc8001874e188c0c92aa848f1  ./logs/phase3-progress-recover-help.txt
-fe91ccc370bc11bfbfae92fdf80c1cebc6edaf4602d73d5f384faf9ccae87918  ./logs/phase3-sha256-verify.log
+ce8ca59938ceba91f20613a0dd53deda8def16b97d0da574213e8b4652a3b03e  ./logs/phase3-sha256-verify.log
 b69cbc02cfe7b76481a73848a19d25f62fd893a70fc65dba4d4e65cc32171b87  ./logs/phase3-task-api-db-snapshot.json
 5dd85be6bf847d0dd273a772d70ea427c0a15bab2887627916d05f99564b3ea1  ./logs/phase3-task-api-race-and-fencing.md
 63e276592c7431e6a2f37862279f830e0691c6d8bb55e7746c89ed526bfb9565  ./logs/phase3-task-reacquire.json
