@@ -11,7 +11,7 @@
 
 MAEF 0.5.14 的 CLI 能在固定 FileTrans 基线上运行；FileTrans 的 Git + JSON 资料足以恢复项目目标、技术约束、#1/#2 已合并事实以及 #3–#7 尚未授权的状态。隔离 fixture 中实测的 Task API revision、lease、过期 fencing 和恢复路径按预期工作。两个独立任务 Worktree 的提交互相隔离。
 
-本次消费验收仍为 **PARTIAL**，不满足核心研发闭环全部 PASS 的条件：FileTrans 没有 MAEF Progress task ledger；跨 Codex Session 的无摘要恢复及宿主自动调度未验证；Task API 的若干生命周期路径未测试；PR #11 的 CI/最终独立评审尚需针对最终报告提交完成。当前 Agent catalog 已能发现并读取 Cloud Skill，但此前阶段记录的“宿主未发现”到当前可发现之间的注册/刷新时间点没有平台事件证据，自动加载也未证明。因此不能把这些未知项计为 PASS。
+本次消费验收仍为 **PARTIAL**，不满足核心研发闭环全部 PASS 的条件：FileTrans 没有 MAEF Progress task ledger；跨 Codex Session 的无摘要恢复及宿主自动调度未验证；Task API 的若干生命周期路径未测试。PR #11 最终归档 Head `baa23d43ad436971c48f15c245a459c89fcbdb75` 的 GitHub build 已通过，独立技术评审为 PASS；GitHub formal review endpoint 仍为空。当前 Agent catalog 已能发现并读取 Cloud Skill，但此前阶段记录的“宿主未发现”到当前可发现之间的注册/刷新时间点没有平台事件证据，自动加载也未证明。因此不能把这些未知项计为 PASS。
 
 本阶段没有授权或开始 FileTrans #3–#7 产品实现，没有改动 SQLite，没有创建 Release，也没有合并 PR。
 
@@ -99,10 +99,10 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 ## 6. 第三阶段归档 PR、CI 与 Review
 
 - PR [#11](https://github.com/zwdjoin/filetrans/pull/11) 从 `experiment/maef-0.5.14-phase3-acceptance` 指向 `main`，用途为归档 Phase 3 的文档和证据，保持 OPEN，未合并。
-- PR 建立时 Head 为 `6a13fc62367007e0d4364708c41ea3448c1a0bdb`，Base 为 `6271b28740835351fad4f74d7c261e19157ef96b`。PR diff 是 `docs/` 下的验收资料，无产品代码差异。
-- 初始 PR 头的 GitHub `build` workflow 查询为 `in_progress`；它不是 PASS。最终报告提交后必须重新核验新 Head 的 workflow 终态，才能填写最终 CI 状态。
+- PR 建立时 Head 为 `6a13fc62367007e0d4364708c41ea3448c1a0bdb`，Base 为 `6271b28740835351fad4f74d7c261e19157ef96b`。最终归档 Head 为 `baa23d43ad436971c48f15c245a459c89fcbdb75`；PR diff 的 169 个文件均在 `docs/` 下，无产品代码差异。
+- 最终归档 Head 的 GitHub Actions `build` run `51770210449` 为 `completed/success`：9 个 build/test jobs 全部 SUCCESS；Release job 为 SKIPPED（符合禁止发布边界）。此结果只绑定该精确 SHA；后续任何分支提交都需要重查新 Head。
 - Phase 3 的独立技术评审针对指定报告/证据 diff 给出 PASS，记录在 `PHASE-3-INDEPENDENT-REVIEW.md`；它不是 GitHub formal APPROVE，也不是 Phase 4 新增内容的评审。
-- Phase 4 最终报告需要独立 Reviewer 对最终精确 Head 再次检查。外部非作者 GitHub review 身份尚未指定；未取得 GitHub APPROVE 时不声称正式审批完成。
+- Phase 4 独立技术评审记录在 `PHASE-4-INDEPENDENT-REVIEW.md`，覆盖最终报告内容、169 项清单和 PR 状态，结论 PASS。GitHub review API 返回空列表；没有 formal APPROVE，也不声称已经取得。
 
 ## 7. 缺口分类及优先级建议
 
@@ -120,7 +120,7 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 
 本阶段没有产品代码修改，所以没有重跑 Go 产品测试。Phase 1 的测试只能证明对应精确产品 SHA，不作为本阶段的产品改动测试。Phase 3 的 Task API 结果仅适用于列出的 fixture 路径。
 
-当前 PR 的 CI 状态必须以最终报告对应的精确 Head 重新回读；在查询进入终态前保持 UNKNOWN/IN_PROGRESS。独立 Agent review 是技术检查，不是 GitHub 身份审批。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；也没有证据证明宿主自动创建或唤醒了新的执行轮次。
+PR #11 的最终归档 Head `baa23d43ad436971c48f15c245a459c89fcbdb75` 已由 run `51770210449` 验证：9 个 build/test jobs SUCCESS，Release SKIPPED。独立 Agent review 是技术检查，不是 GitHub 身份审批；formal review API 当前为空。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；也没有证据证明宿主自动创建或唤醒了新的执行轮次。
 
 没有进行任何主线写入、PR 合并、Release、产品任务扩张或 SQLite 操作。
 
@@ -128,7 +128,7 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 
 当前消费项目验收以 **PARTIAL** 收尾。若继续，建议按顺序：
 
-1. 等 PR #11 最终 CI 和精确 Head 独立技术评审完成，保持 PR OPEN。
+1. 保持 PR #11 OPEN、不合并；若出现后续提交，重新核验新 Head 的 CI 和独立评审。
 2. 通过可观测的新 Task 检查 Cloud Skill 发现是否持续；取得宿主注册/加载事件证据。
 3. 维护者授权一个具体 FileTrans Issue、修改路径、测试和 PR 边界后，再开始下一批产品任务。
 4. 若未来目标要求机器化多任务协调，单独评估 MAEF Progress/Task API 与 SQLite 限制，不预先在 FileTrans 初始化数据库。
