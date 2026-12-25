@@ -11,7 +11,7 @@
 
 MAEF 0.5.14 的 CLI 能在固定 FileTrans 基线上运行；FileTrans 的 Git + JSON 资料足以恢复项目目标、技术约束、#1/#2 已合并事实以及 #3–#7 尚未授权的状态。隔离 fixture 中实测的 Task API revision、lease、过期 fencing 和恢复路径按预期工作。两个独立任务 Worktree 的提交互相隔离。
 
-本次消费验收仍为 **PARTIAL**，不满足核心研发闭环全部 PASS 的条件：FileTrans 没有 MAEF Progress task ledger；跨 Codex Session 的无摘要恢复及宿主自动调度未验证；Task API 的若干生命周期路径未测试。PR #11 最终归档 Head `baa23d43ad436971c48f15c245a459c89fcbdb75` 的 GitHub build 已通过，独立技术评审为 PASS；GitHub formal review endpoint 仍为空。当前 Agent catalog 已能发现并读取 Cloud Skill，但此前阶段记录的“宿主未发现”到当前可发现之间的注册/刷新时间点没有平台事件证据，自动加载也未证明。因此不能把这些未知项计为 PASS。
+本次消费验收仍为 **PARTIAL**：FileTrans 当前 Git + JSON 已满足项目知识和当前状态恢复需求，不需要为了验收引入 Progress Ledger 或 SQLite；MAEF Task API 的部分 Lease/Fencing 生命周期路径未测试；Codex Session 生命周期与自动调度属于宿主能力，未验证不作为 MAEF 核心缺陷。PR #11 本轮开始时的 Head `7599e4a99fd466ef447936662a518161ae6b89b7` 对应 GitHub build run `51770916931`，9 个 build/test jobs 均 SUCCESS，Release job SKIPPED。当前 Agent catalog 可发现并显式读取 Cloud Skill；此前阶段未发现与当前可见之间的注册/刷新时点没有平台事件证据，自动加载也未证明。以上未知项不计为 PASS。
 
 本阶段没有授权或开始 FileTrans #3–#7 产品实现，没有改动 SQLite，没有创建 Release，也没有合并 PR。
 
@@ -76,22 +76,47 @@ Phase 3 的报告、独立评审记录和原始操作证据没有被本报告替
 
 ## 5. 实际验证证据与能力边界
 
-| 能力 | 结果 | 证据及限制 |
+验收将 MAEF 核心、平台 Skill 集成、Codex 宿主生命周期分开归类。未观察到宿主能力不作为 MAEF 核心缺陷；当前未知项不计为 PASS。
+
+### MAEF 核心能力
+
+| 能力 | 结果 | 证据及边界 |
 |---|---|---|
-| FileTrans 项目目标/代码状态恢复 | PASS（范围有限） | Git + JSON 和冷启动恢复摘要；Issue 状态未被当作完成状态 |
-| MAEF CLI 0.5.14 | PASS | 固定提交构建/安装并执行；详见 Phase 1 报告与资产审计 |
+| 项目目标、需求和技术状态恢复 | PASS（本项目当前状态） | Git + JSON 检查点及冷启动 Agent 恢复；未把 Issue OPEN 当作未实现或完成 |
+| 实施授权和任务候选资格判断 | PASS（快照） | #1/#2 已合并且历史授权耗尽；#3–#7 正确保持未授权、非候选；未测试动态授权撤销事件 |
+| Git 状态及证据恢复 | PARTIAL | `doctor`/`progress recover` 返回 `RECOVERY_INFO_ONLY`；可读 Git/JSON 线索，但没有结构化 task/lease 恢复 |
+| Progress Ledger | NOT REQUIRED（当前验收范围） | 当前没有活动任务，Git + JSON 已满足项目知识和当前状态恢复；这是 MAEF 可选能力，不是失败项 |
+| Task API、Lease、Fencing | PARTIAL（已测路径） | 独立 fixture 中测过一次同任务竞争、过期 token 拒绝、恢复与递增 fencing；lease renewal、有效 Test Record 下 verify/finish/release 未测 |
+
+### 平台 Skill 集成
+
+| 能力 | 结果 | 归属与证据边界 |
+|---|---|---|
+| Skill 注册和宿主发现 | PASS（当前会话 catalog） | 平台集成边界；当前 `skills.list` 返回 Cloud Skill 资源并可显式读取。此前未发现的变化时间与注册事件未知 |
+| Skill 自动加载 | UNKNOWN | 宿主能力；没有自动加载 telemetry，显式 `skills.read` 不证明读取前自动加载 |
+| 新 Task / 新 Session 中持续发现 | UNKNOWN | 未验证新 Task / Session 的持久可见性 |
+
+### Codex 宿主能力
+
+| 能力 | 结果 | 归属与证据边界 |
+|---|---|---|
+| Codex Session 创建 | NOT VERIFIED | Codex 宿主提供的会话能力；本次没有可观察的新 Session 创建接口或 Session ID |
+| Session 生命周期管理 | NOT VERIFIED | Codex 宿主能力；MAEF 不负责创建、续接或结束 Codex Session |
+| Session 自动唤醒与调度 | NOT VERIFIED | Codex 宿主能力；连续 Agent 工具调用不能证明宿主自动调度 |
+| 无交接摘要的跨 Session 恢复 | NOT RUN | 历史验收材料保留此实验计划；缺少可观察的新 Session 入口，不归类为 MAEF 核心缺陷 |
+
+### FileTrans 产品与隔离实验
+
+| 能力 | 结果 | 证据及边界 |
+|---|---|---|
+| MAEF CLI 0.5.14 | PASS | 固定提交构建、安装并执行；详见 Phase 1 报告与资产审计 |
 | Native/Cloud 包内容校验 | PASS（发行资产） | wheel、ZIP、plugin readback 证据在 `maef-assets/`、`evidence/` |
-| Cloud Skill 当前 catalog 发现/显式读取 | PASS | 本阶段当前资源 URI 和 read 成功；自动加载未知 |
 | 两项已合并产品工作的回归 | PASS（历史基线） | Phase 1 在精确 SHA `6271b287…` 的 Go test/vet/build/E2E 与 main CI 证据；本阶段未改产品代码 |
-| 两个不同任务 Worktree | PASS（隔离 fixture） | 两个 Agent identities、不同 worktree 和提交；不等于多个 Codex Session |
-| 同任务 Lease 竞态 | PASS（一次已记录竞态） | 一个 lease 成功、另一个 revision conflict；不是 50 次统计压力测试 |
+| 两个不同任务 Worktree | PASS（隔离 fixture） | 两个 collaboration Agent identities、不同 worktree 和提交；不等于多个 Codex Session |
+| 同任务 Lease 竞态 | PASS（一次已记录竞态） | 一个 lease 成功、另一个 revision conflict；不是统计压力测试 |
 | 过期 token / fencing / recovery | PASS（已测路径） | token 1 过期拒绝；恢复递增到 2；新 lease token 3；旧 token 拒绝 |
-| Lease renewal | UNKNOWN | 未执行 |
-| 有效 Test Record 下 verify/finish/release | UNKNOWN | 未执行；fixture 任务没有标记 DONE |
 | 同 Worktree 并发写入保护 | UNKNOWN | 未模拟两个执行者无保护同时改同一目录 |
-| Shell 绕过 Task API 的统一宿主写入拦截 | UNKNOWN | 未证明存在全局文件系统拦截层 |
-| 跨全新 Codex Session 恢复 | UNKNOWN / NOT RUN | 当前工具没有可观察的全新 Session 创建/恢复证据 |
-| 宿主自动调度/外部事件续轮 | UNKNOWN | Agent 连续工具调用不等于宿主自动唤醒或调度 |
+| Task API 外的 Shell 写入拦截 | UNKNOWN | 未证明存在统一宿主文件系统拦截层；此项不归入 MAEF Task API 保证 |
 | 当前有效产品开发任务 | 无 | #3–#7 未获授权；没有开始实现 |
 
 Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数据库；未在 FileTrans 仓库创建、迁移、读取或删除 SQLite 数据。真实执行细节、原始命令和 event snapshot 见 Phase 3 的 `logs/phase3-*`。
@@ -99,28 +124,28 @@ Task API 实验使用 `/workspace/maef-p3-task-fixture` 的独立 fixture 和数
 ## 6. 第三阶段归档 PR、CI 与 Review
 
 - PR [#11](https://github.com/zwdjoin/filetrans/pull/11) 从 `experiment/maef-0.5.14-phase3-acceptance` 指向 `main`，用途为归档 Phase 3 的文档和证据，保持 OPEN，未合并。
-- PR 建立时 Head 为 `6a13fc62367007e0d4364708c41ea3448c1a0bdb`，Base 为 `6271b28740835351fad4f74d7c261e19157ef96b`。最终归档 Head 为 `baa23d43ad436971c48f15c245a459c89fcbdb75`；PR diff 的 169 个文件均在 `docs/` 下，无产品代码差异。
-- 最终归档 Head 的 GitHub Actions `build` run `51770210449` 为 `completed/success`：9 个 build/test jobs 全部 SUCCESS；Release job 为 SKIPPED（符合禁止发布边界）。此结果只绑定该精确 SHA；后续任何分支提交都需要重查新 Head。
+- 本轮修订开始时 PR Base 为 `6271b28740835351fad4f74d7c261e19157ef96b`，Head 为 `7599e4a99fd466ef447936662a518161ae6b89b7`，状态 OPEN、未合并，PR diff 的 169 个文件均在 `docs/` 下。
+- run `51770916931` 精确绑定 Head `7599e4a99fd466ef447936662a518161ae6b89b7`，状态 `completed/success`。9 个 build/test jobs 全部 SUCCESS；Release job 为 SKIPPED（符合禁止发布边界）。不把该结果用于本次修订之后产生的新 Head。
 - Phase 3 的独立技术评审针对指定报告/证据 diff 给出 PASS，记录在 `PHASE-3-INDEPENDENT-REVIEW.md`；它不是 GitHub formal APPROVE，也不是 Phase 4 新增内容的评审。
-- Phase 4 独立技术评审记录在 `PHASE-4-INDEPENDENT-REVIEW.md`，覆盖最终报告内容、169 项清单和 PR 状态，结论 PASS。GitHub review API 返回空列表；没有 formal APPROVE，也不声称已经取得。
+- 本轮独立复审必须在报告修订后重新执行，并在 `PHASE-4-INDEPENDENT-REVIEW.md` 中绑定修订后报告的 Git blob SHA-1、文件 SHA-256、PR Base 和被评审 Head。技术评审 PASS 不等于 GitHub formal APPROVE；正式 review endpoint 当前为空。
 
 ## 7. 缺口分类及优先级建议
 
-这些是验收发现/候选工作，不代表新增维护者授权，也不创建重复 Issue。
+这些是验收发现/候选工作，不代表新增维护者授权，也不创建重复 Issue。MAEF 核心、平台集成与 Codex 宿主职责分开列示。
 
-| 优先级 | 类别 | 建议 |
+| 优先级 | 归属 | 建议 |
 |---|---|---|
-| P0（验收阻塞） | 宿主/平台证据 | 对新 Task 复核 Cloud Skill catalog 持续可见性，并由宿主提供注册/刷新与自动加载的可审计状态；复用现有 Cloud Skill 分发工作，不新建第二份 Skill。 |
-| P1（若要验证多任务续行） | MAEF Task API/实验 | 在独立、明确授权的 fixture 中补测 lease renew、Test Record 绑定 verify/finish、release 和并发恢复；不纳入 FileTrans 产品库，不把单次竞态外推为生产负载保证。 |
-| P1（未来 FileTrans 开发前） | FileTrans 授权/依赖 | 维护者选定并明确授权具体 Issue/写集；先核验 #3–#7 当前实现、依赖、PR 和验收标准，再建立新的任务批次。当前不启动产品实现。 |
-| P2（跨会话能力） | 宿主会话生命周期 | 提供可观察的新 Codex Session/Task 创建、Session ID 和运行日志，再执行真正无交接摘要的恢复实验。不要用 sub-agent、fork 或连续工具调用替代。 |
-| P2（任务账本决策） | MAEF × 消费项目 | 只有未来出现活动并行任务的实际需求时，评估现有 Progress/Task API；优先复用现有状态机，并在单独授权后处理 SQLite 边界。 |
+| P1（MAEF 可选 Task API 验证） | MAEF | 若后续确需验证机器化多任务执行，再在隔离 fixture 补测 lease renew、Test Record 绑定 verify/finish/release 和并发恢复；不将单次 fixture 结果外推为生产负载保证。 |
+| P1（FileTrans 产品实施前置） | FileTrans 维护授权 | 维护者选定并明确授权具体 Issue/写集；先核验 #3–#7 当前实现、依赖、PR 和验收标准。本报告不启动产品实现。 |
+| P2（可选状态管理） | MAEF Progress Ledger | 只有出现多个活动任务且 Git + JSON 不足以表达其状态/依赖时，才评估现有 Progress/Task API；当前不初始化 ledger，不引入 SQLite。 |
+| P2（Skill 集成复核） | 平台集成 / 宿主 | 若需要跨新 Task 保证 Skill 可见与自动加载，由平台集成提供注册/刷新可观测性，宿主提供加载证据；不把该职责列为 MAEF 核心缺陷。 |
+| P2（Session 生命周期实验） | Codex 宿主 | 若宿主提供新 Session/Task 创建和可核验日志，再做跨 Session 恢复实验。Session 创建、生命周期和自动调度不是 MAEF 核心职责。 |
 
 ## 8. 测试、人工干预及安全边界
 
 本阶段没有产品代码修改，所以没有重跑 Go 产品测试。Phase 1 的测试只能证明对应精确产品 SHA，不作为本阶段的产品改动测试。Phase 3 的 Task API 结果仅适用于列出的 fixture 路径。
 
-PR #11 的最终归档 Head `baa23d43ad436971c48f15c245a459c89fcbdb75` 已由 run `51770210449` 验证：9 个 build/test jobs SUCCESS，Release SKIPPED。独立 Agent review 是技术检查，不是 GitHub 身份审批；formal review API 当前为空。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；也没有证据证明宿主自动创建或唤醒了新的执行轮次。
+本轮开始时 PR Head `7599e4a99fd466ef447936662a518161ae6b89b7` 的 run `51770916931` 已终态：9 个 build/test jobs SUCCESS，Release SKIPPED。新文档提交必须等新 Head 的 CI，不能继承旧 Head 结果。独立 Agent review 是技术检查，不是 GitHub 身份审批；formal review API 当前为空。Token 消耗及宿主 Session ID 无可验证接口，记录为 UNKNOWN。此次请求之后没有用户中途任务提示；没有证据证明宿主自动创建或唤醒了新的执行轮次。
 
 没有进行任何主线写入、PR 合并、Release、产品任务扩张或 SQLite 操作。
 
@@ -128,11 +153,11 @@ PR #11 的最终归档 Head `baa23d43ad436971c48f15c245a459c89fcbdb75` 已由 ru
 
 当前消费项目验收以 **PARTIAL** 收尾。若继续，建议按顺序：
 
-1. 保持 PR #11 OPEN、不合并；若出现后续提交，重新核验新 Head 的 CI 和独立评审。
-2. 通过可观测的新 Task 检查 Cloud Skill 发现是否持续；取得宿主注册/加载事件证据。
+1. 保持 PR #11 OPEN、不合并；针对本轮修订产生的新 Head 重新检查全部 CI 和独立复审。
+2. FileTrans 继续用 Git + JSON 保存当前项目知识和状态；出现实际活动任务协调需求时，再评估 MAEF 可选 Progress Ledger，不预先初始化数据库。
 3. 维护者授权一个具体 FileTrans Issue、修改路径、测试和 PR 边界后，再开始下一批产品任务。
-4. 若未来目标要求机器化多任务协调，单独评估 MAEF Progress/Task API 与 SQLite 限制，不预先在 FileTrans 初始化数据库。
-5. 只有宿主提供新 Session/Task 创建和可核验身份日志时，才开展跨 Session 恢复验收。
+4. 若继续验证 Cloud Skill 注册/发现/自动加载，将其作为平台集成与宿主验收分别取证，不归类为 MAEF 核心缺陷。
+5. 只有 Codex 宿主提供新 Session/Task 创建和可核验生命周期日志时，才开展跨 Session 恢复实验；此项不作为 MAEF 核心验收门槛。
 
 ### 资料索引
 
